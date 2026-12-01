@@ -7,7 +7,7 @@ import { partyData } from "../data";
 import PixelModal from "./PixelModal";
 import { DayeonSprite } from "./TeaNpc";
 import { SoundSection } from "./RoomSettings";
-import { bgmLevel, onSound } from "../lib/sound";
+import { bgmLevel, onSound, volumeControl } from "../lib/sound";
 
 // ☕ 찻집 벽면 오브젝트 창 모음
 //  - CounterModal  : 카운터 앞 → [🍵 차림표 보기] [🍡 다식·말차 만들기] [💬 다연에게 말 걸기]
@@ -48,13 +48,15 @@ export function CounterModal({ open, onClose, onPick }) {
 // 찻집 BGM (data.js teaHouseBgm + teaHouseBgmTitle) — 페이지 하나에 오디오 하나. 비워 두면 음악 없음
 //  - 소리 크기·켜기/끄기는 모든 방 공통 🔊 설정 (lib/sound.js 배경음악) — 찻집에 들어와 화면을 한 번 누른 뒤부터 반복 재생
 let bgm = null;
+let bgmVc = null; // 볼륨 조절기 (아이폰에서도 소리 크기가 바뀌게)
 const BGM_SRC = partyData.teaHouseBgm || "";
 export function getBgm() {
   if (typeof window === "undefined" || !BGM_SRC) return null;
   if (!bgm) {
     bgm = new Audio(BGM_SRC);
     bgm.loop = true;
-    bgm.volume = bgmLevel() * 0.8;
+    bgmVc = volumeControl(bgm);
+    bgmVc.set(bgmLevel() * 0.8);
   }
   return bgm;
 }
@@ -66,7 +68,8 @@ export function useCafeBgmAutoStart() {
     const a = getBgm();
     if (!a) return;
     const apply = () => {
-      a.volume = bgmLevel() * 0.8;
+      bgmVc?.resume();
+      bgmVc?.set(bgmLevel() * 0.8);
       if (bgmLevel() > 0) {
         if (a.paused) a.play().catch(() => {});
       } else a.pause();
@@ -84,12 +87,11 @@ export function useCafeBgmAutoStart() {
   }, []);
 }
 
-// 🎵 스피커 (찻집 라디오 · 거실 오디오) → 소리 설정 — musicTitle: 지금 흐르는 음악 이름 (없으면 숨겨요)
-export function SpeakerModal({ open, onClose, musicTitle = BGM_SRC ? BGM_TITLE : "" }) {
+// 🎵 스피커 (찻집 라디오 · 거실 오디오) → 소리 설정
+export function SpeakerModal({ open, onClose }) {
   return (
     <PixelModal open={open} onClose={onClose} label="🎵 스피커" title="소리 설정" width={420}>
       <div className="bg-[#f5e6c8] p-4 text-[#2b1d1a]">
-        {musicTitle && <p className="mb-3 text-xs font-bold text-[#5b3b2a]">🎵 지금 흐르는 음악: {musicTitle}</p>}
         <SoundSection />
       </div>
     </PixelModal>

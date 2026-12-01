@@ -62,3 +62,35 @@ export function useSound() {
   }, []);
   return [s, setSound];
 }
+
+// 🎚️ 음악 파일(<audio>) 볼륨 조절기
+//  아이폰(사파리·카톡 브라우저)은 audio.volume 을 바꿔도 소리 크기가 안 바뀌어요
+//  → 소리를 Web Audio "볼륨 조절기(GainNode)"에 통과시켜서 조절해요 (안 되는 브라우저는 audio.volume)
+//  사용: const vc = volumeControl(audio); vc.set(0.2); 화면 터치 때 vc.resume();
+export function volumeControl(audio) {
+  let ctx = null;
+  let gain = null;
+  const AC = typeof window !== "undefined" ? window.AudioContext || window.webkitAudioContext : null;
+  if (AC) {
+    try {
+      ctx = new AC();
+      gain = ctx.createGain();
+      ctx.createMediaElementSource(audio).connect(gain).connect(ctx.destination);
+    } catch {
+      ctx = null;
+      gain = null;
+    }
+  }
+  return {
+    set(v) {
+      if (gain && ctx) gain.gain.setTargetAtTime(v, ctx.currentTime, 0.03);
+      else audio.volume = Math.max(0, Math.min(1, v));
+    },
+    resume() {
+      if (ctx && ctx.state !== "running") ctx.resume().catch(() => {});
+    },
+    close() {
+      ctx?.close().catch(() => {});
+    },
+  };
+}

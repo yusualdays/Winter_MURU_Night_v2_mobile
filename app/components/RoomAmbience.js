@@ -28,6 +28,7 @@ const LIGHT_LAYERS = {
       background:
         'radial-gradient(ellipse at 50% 45%, rgba(255, 200, 120, 0.18) 0%, transparent 60%)',
       mixBlendMode: 'screen',
+      spot: true,
     },
   ],
   night: [
@@ -40,6 +41,7 @@ const LIGHT_LAYERS = {
       background:
         'radial-gradient(circle at 6% 70%, rgba(255, 190, 100, 0.25) 0%, transparent 18%)',
       mixBlendMode: 'screen',
+      spot: true,
     }, // 트리 불빛
   ],
 };
@@ -253,16 +255,19 @@ export default function RoomAmbience({
   weather = 'snow',
   mapW,
   mapH,
+  extTop = 0, // 휴대폰: 배경 위로 이어 붙인 벽 높이 → 조명도 거기까지
+  extBottom = 0, // 휴대폰: 배경 아래로 이어 붙인 바닥 높이 → 조명도 거기까지
 }) {
   return (
     <>
-      {/* 조명: 모드마다 레이어를 깔아 두고 투명도만 바꿔서 부드럽게 전환 (아바타보다 아래) */}
+      {/* 조명: 모드마다 레이어를 깔아 두고 투명도만 바꿔서 부드럽게 전환 (아바타보다 아래)
+          트리 불빛(spot)만 그림 안에, 나머지는 위·아래로 이어 붙인 벽·바닥까지 덮어요 */}
       {Object.entries(LIGHT_LAYERS).map(([mode, layers]) =>
-        layers.map((style, i) => (
+        layers.map(({ spot, ...style }, i) => (
           <div
             key={`${mode}-${i}`}
-            className="pointer-events-none absolute inset-0 z-[9] transition-opacity duration-700"
-            style={{ ...style, opacity: lighting === mode ? 1 : 0 }}
+            className="pointer-events-none absolute inset-x-0 z-[9] transition-opacity duration-700"
+            style={{ ...style, ...(spot ? { top: 0, height: mapH } : { top: -extTop, bottom: -extBottom }), opacity: lighting === mode ? 1 : 0 }}
           />
         ))
       )}

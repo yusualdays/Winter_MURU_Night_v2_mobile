@@ -6,7 +6,7 @@ import { db } from "../lib/firebase";
 import { ensureUser, watchUser, adminLogin, logout } from "../lib/forestAuth";
 import { isHost } from "../lib/rooms";
 import { startBirds, stopBirds } from "../lib/birdsong";
-import { useSound } from "../lib/sound";
+import { useSound, volumeControl } from "../lib/sound";
 import SimpleRoom from "../components/SimpleRoom";
 import PixelModal from "../components/PixelModal";
 import { SettingsPanel } from "../components/TeaHouseHud";
@@ -269,6 +269,7 @@ function PlantForm({ initial, defaultName = "", onSubmit, onCancel }) {
 function useForestBgm() {
   const src = forestData.bgm?.src;
   const audioRef = useRef(null);
+  const vcRef = useRef(null);
   const [ready, setReady] = useState(false);
   // 🔊 소리 크기·켜기/끄기는 모든 방 공통 설정 (lib/sound.js 배경음악)
   const [snd, setSnd] = useSound();
@@ -279,24 +280,30 @@ function useForestBgm() {
     const a = new Audio(src);
     a.loop = true;
     a.preload = "auto";
+    vcRef.current = volumeControl(a); // 아이폰에서도 소리 크기가 바뀌게
     a.addEventListener("canplay", () => setReady(true), { once: true });
     a.addEventListener("error", () => setReady(false), { once: true });
     audioRef.current = a;
     return () => {
       a.pause();
       a.src = "";
+      vcRef.current?.close();
+      vcRef.current = null;
     };
   }, [src]);
   // 켜져 있으면 첫 터치·키 입력 뒤 재생 (브라우저 규칙)
   useEffect(() => {
     const a = audioRef.current;
     if (!a || !ready) return;
-    a.volume = (vol / 100) * 0.8;
+    vcRef.current?.set((vol / 100) * 0.8);
     if (!on) {
       a.pause();
       return;
     }
-    const go = () => a.play().catch(() => {});
+    const go = () => {
+      vcRef.current?.resume();
+      a.play().catch(() => {});
+    };
     go();
     window.addEventListener("pointerdown", go, { once: true });
     window.addEventListener("keydown", go, { once: true });

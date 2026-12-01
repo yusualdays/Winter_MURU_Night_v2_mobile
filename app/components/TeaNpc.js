@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 
 // 🍵 찻집 알바생 NPC '다연' — 순수 SVG 픽셀 그림 (그림 파일 없이 코드로 그려요)
@@ -151,13 +152,70 @@ function Typewriter({ text, done, onDone }) {
 //  - alert: 첫 방문이면 true → 커다란 "!" (누르면 onAlert)
 //  - bubble: { text, key } 잠깐 뜨는 인사
 //  - talk: { lines, index } 이용 안내 대화 → onNext(다음) / onSkip(그만 듣기)
+// 📱 휴대폰(좁은 화면)인지 — 말풍선이 화면 밖으로 넘어가지 않게, 화면 아래쪽 대화창으로 보여줘요
+function useNarrow() {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 640px)");
+    const f = () => setNarrow(mq.matches);
+    f();
+    mq.addEventListener?.("change", f);
+    return () => mq.removeEventListener?.("change", f);
+  }, []);
+  return narrow;
+}
+
 export function TeaNpcLabel({ x, y, bubble, width = NPC_W, alert = false, onAlert, talk, onNext, onSkip }) {
   const [typed, setTyped] = useState(false);
   const line = talk ? talk.lines[talk.index] : null;
   const last = talk ? talk.index >= talk.lines.length - 1 : false;
   useEffect(() => setTyped(false), [talk?.index, !!talk]);
+  const narrow = useNarrow();
+
+  // 📱 휴대폰: 이용 안내 대화 · 인사 말풍선을 화면 아래 대화창으로 (글자가 잘리지 않게 줄바꿈)
+  const mobileBox =
+    narrow && (line || bubble) && typeof document !== "undefined"
+      ? createPortal(
+          <div className="pointer-events-none fixed inset-x-3 z-[95]" style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 150px)" }}>
+            {line ? (
+              <div className="relative">
+                {!last && (
+                  <button type="button" onClick={onSkip} className="pointer-events-auto absolute -top-8 right-0 border-2 border-[#2b1d1a] bg-[#f5e6c8] px-2 py-0.5 text-xs font-black text-[#2b1d1a]">
+                    건너뛰기 ⏭
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => (typed ? onNext?.() : setTyped(true))}
+                  className="pointer-events-auto block w-full break-keep border-4 border-[#2b1d1a] bg-white px-4 pb-2 pt-2.5 text-left text-base font-bold leading-snug text-[#2b1d1a] shadow-[5px_5px_0_0_rgba(0,0,0,0.3)]"
+                >
+                  <span className="mb-1 block text-xs font-black text-[#3f6212]">🍵 다연 · {talk.index + 1}/{talk.lines.length}</span>
+                  <Typewriter key={talk.index} text={line} done={typed} onDone={() => setTyped(true)} />
+                  <span className={`mt-1 block text-right text-sm font-black ${typed ? "animate-pulse text-[#b45309]" : "text-transparent"}`}>{last ? "끝 ✓" : "다음 ▶"}</span>
+                </button>
+              </div>
+            ) : (
+              <AnimatePresence>
+                <motion.div
+                  key={bubble.key}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="break-keep border-4 border-[#2b1d1a] bg-white px-4 py-2.5 text-base font-bold leading-snug text-[#2b1d1a] shadow-[4px_4px_0_0_rgba(0,0,0,0.3)]"
+                >
+                  <span className="mb-0.5 block text-xs font-black text-[#3f6212]">🍵 다연</span>
+                  {bubble.text}
+                </motion.div>
+              </AnimatePresence>
+            )}
+          </div>,
+          document.body
+        )
+      : null;
 
   return (
+    <>
+    {mobileBox}
     <div className="pointer-events-none absolute" style={{ left: x + width / 2, top: y, zIndex: 2500 }}>
       <style>{`
         @keyframes npc-alert { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
@@ -165,8 +223,10 @@ export function TeaNpcLabel({ x, y, bubble, width = NPC_W, alert = false, onAler
       `}</style>
 
       <div className="absolute bottom-[14px] left-0 flex w-0 justify-center" style={{ scale: "var(--ui-boost, 1)", transformOrigin: "50% 100%" }}>
-        {/* 🍵 이용 안내 대화 (말풍선을 누르면 다음 대사) */}
-        {line ? (
+        {/* 🍵 이용 안내 대화 (말풍선을 누르면 다음 대사) — 휴대폰은 화면 아래 대화창(mobileBox)으로 */}
+        {narrow && (line || bubble) ? (
+          <span className="npc-alert block text-3xl font-black text-[#facc15] drop-shadow-[2px_2px_0_#2b1d1a]">💬</span>
+        ) : line ? (
           <div className="relative flex w-[380px] shrink-0 flex-col">
             <button
               type="button"
@@ -214,5 +274,6 @@ export function TeaNpcLabel({ x, y, bubble, width = NPC_W, alert = false, onAler
         )}
       </div>
     </div>
+    </>
   );
 }

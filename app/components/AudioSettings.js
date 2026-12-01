@@ -27,6 +27,16 @@ export default function AudioSettings({
 }) {
   const [open, setOpen] = useState(false);
   const panelRef = useRef(null);
+  // 👑 호스트(data.js hostNickname)만 [🎮 눈덩이 게임 시작] 버튼이 보여요
+  const [isHost, setIsHost] = useState(false);
+  useEffect(() => {
+    const host = (partyData?.hostNickname ?? "").trim();
+    let me = "";
+    try {
+      me = (localStorage.getItem("partyNickname") || "").trim();
+    } catch {}
+    setIsHost(!host || host === me);
+  }, []);
   // 🔊 소리 크기는 모든 방 공통 (배경음악 · 효과음) — lib/sound.js
   const [snd] = useSound();
   bgmVolume = snd.bgmOn ? snd.bgmVol : 0;
@@ -239,6 +249,23 @@ export default function AudioSettings({
                     <ChoiceRow title="🪟 창밖 날씨" options={WEATHER_MODES} value={weather} onChange={setWeather} />
                   </div>
                 </div>
+
+                {/* 🎮 호스트 전용: 눈덩이 게임 시작 (예전엔 화면 위에 떠 있어서 포스터를 가렸어요) */}
+                {isHost && (
+                  <div className="mt-4 border-t-2 border-dashed border-[#2b1d1a]/25 pt-3">
+                    <p className="mb-2 text-sm font-black text-[#2b1d1a]">👑 호스트 전용</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpen(false);
+                        window.dispatchEvent(new Event("snowgame:start"));
+                      }}
+                      className="w-full border-4 border-[#1a110e] bg-sky-200 px-3 py-2 text-sm font-black text-[#2b1d1a] shadow-[3px_3px_0_0_rgba(0,0,0,0.4)] active:translate-y-0.5 active:shadow-none"
+                    >
+                      🎮 눈덩이 게임 시작 <span className="hidden text-xs text-[#2b1d1a]/60 [@media(pointer:fine)]:inline">(G키)</span>
+                    </button>
+                  </div>
+                )}
               </div>
             </motion.div>
           )}

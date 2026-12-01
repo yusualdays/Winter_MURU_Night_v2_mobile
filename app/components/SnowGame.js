@@ -274,7 +274,13 @@ export default function SnowGame({ mapW, mapH, myId, nickname, myPos, others, sp
       startRef.current();
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // ⚙️ 설정창의 [🎮 눈덩이 게임 시작] 버튼 → 여기로 알려줘요
+    const onSettings = () => startRef.current();
+    window.addEventListener("snowgame:start", onSettings);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("snowgame:start", onSettings);
+    };
   }, []);
 
   // 눈덩이 그리기 + 내가 맞았는지 검사 (매 프레임)
@@ -339,8 +345,8 @@ export default function SnowGame({ mapW, mapH, myId, nickname, myPos, others, sp
   // ===== 화면 위 안내 (맵 밖, 화면 고정) =====
   const hud = (
     <>
-      {/* 호스트 전용: 게임 시작 버튼 (오른쪽 위 ⚙️ 아래) */}
-      {isHost && phase === "idle" && (
+      {/* 호스트 전용 게임 시작 버튼은 ⚙️ 설정창 안으로 옮겼어요 (포스터 등을 가리지 않게) — AudioSettings.js */}
+      {false && isHost && phase === "idle" && (
         <button
           type="button"
           onMouseDown={(e) => e.preventDefault()}

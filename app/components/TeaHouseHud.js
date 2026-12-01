@@ -194,7 +194,7 @@ const dayKeyOf = (ms) => {
 
 // 🧹 테스트하면서 쌓인 데이터 지우기 (Firebase) — 설정(오픈 기간·주인장 팻말·야차 차 종류)은 남겨요
 const CLEAN_GROUPS = [
-  { id: "cafe", label: "☕ 찻집", sub: "주문·자리, 게시판, 모임·라이브, 메뉴 상태·투표·피드백, 책갈피, 1:1 대화", paths: ["teaHouse/orders", "roomSeats", "teaHouse/board", "teaHouse/gathering", "teaHouse/live", "teaHouse/menuStatus", "menuFeedbacks", "teaHouse/bookmarks", "teaChat"] },
+  { id: "cafe", label: "☕ 찻집", sub: "주문·자리, 게시판, 모임·라이브, 메뉴 상태·투표·피드백, 책갈피, 1:1 대화, 축하 화환", paths: ["teaHouse/orders", "roomSeats", "teaHouse/board", "teaHouse/gathering", "teaHouse/live", "teaHouse/menuStatus", "menuFeedbacks", "teaHouse/bookmarks", "teaChat", "teaHouse/wreaths"] },
   { id: "living", label: "🛋️ 거실", sub: "채팅, 방명록, 소원 트리, 영화·책 추천, 눈사람 편지, 건배·인사, 의자, 통화 참석, 눈덩이 게임", paths: ["chat", "guestbook", "wishes", "partyMovies", "partyBooks", "messages", "events", "seats", "callRsvp", "snowGame"] },
   { id: "gallery", label: "🖼️ 전시실", sub: "방명록", paths: ["galleryGuestbook"] },
   { id: "forest", label: "🌳 무해림", sub: "손님 나무, 비밀 나무", paths: ["forest/trees", "forestSecrets"] },

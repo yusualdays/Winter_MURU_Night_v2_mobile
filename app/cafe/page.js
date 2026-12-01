@@ -14,6 +14,8 @@ import { TableItems, clearOrder } from "../components/TeaTable";
 import { BoardModal } from "../components/TeaBoard";
 import { cafeData } from "../spaceData";
 import { recordCafeVisit, bonibamUnlocked, unlockSeen, markUnlockSeen } from "../lib/visits";
+import { WreathSvg, WreathModal, WREATH_VB } from "../components/Wreath";
+import { useWreaths, wreathOpen } from "../lib/wreath";
 
 // ☕ 군산 온라인 찻집 (teaHouse) — 입장하면 가장 먼저 오는 곳
 //  - 배경 그림: public/teahouse_bg.png (2400x1792, 통창 유리는 투명) — 아래 좌표는 모두 이 그림 기준 0~1 비율
@@ -175,6 +177,14 @@ const SHOP_OPEN = !!partyData.shopOpen;
 const SPOTS = SHOP_OPEN ? ALL_SPOTS : ALL_SPOTS.filter((sp) => sp.id !== "showroom");
 const SPOTS_DURING_TALK = SPOTS.filter((sp) => sp.id !== "counter" && sp.id !== "counterSide");
 
+// 🌸 개업 축하 화환 자리 — 단체석 오른쪽, 무해림 통로 앞 (최신 2개가 서 있어요 · 화환이 없으면 견본 하나)
+//  x = 가운데, base = 바닥에 닿는 높이, w = 폭 (지도 0~1 비율) · data.js wreathSchedule 기간에만
+const CAFE_WREATHS = [
+  { x: 0.755, base: 0.965, w: 0.072 },
+  { x: 0.845, base: 0.965, w: 0.072 },
+];
+const WREATH_SPOT = { id: "wreath", rect: { x: 0.735, y: 0.755, w: 0.14, h: 0.03 }, near: { x: 0.8, y: 0.86 }, radius: 115, icon: "🌸", title: "축하 화환 보내기" };
+
 // ---------------- 🚪 통로 (zone = 발이 닿으면 이동하는 경계) ----------------
 //  paintedSign: 배경 그림에 팻말이 있으면 true (열려 있을 땐 그림 팻말만, 준비중일 때만 코드 팻말)
 const EXITS = [
@@ -222,7 +232,42 @@ function DebugOverlay() {
 }
 
 // 배경 그림 + 그 위에 올리는 것들 (npcBubble: 다연의 말풍선)
-function CafeScene({ npcBubble, season, orders, debug, npcAlert, onNpcAlert, talk, onTalkNext, onTalkSkip }) {
+// 🌸 찻집 안 화환 (최신 2개, 없으면 견본)
+function CafeWreaths({ list }) {
+  const shown = list.length ? list.slice(0, CAFE_WREATHS.length) : [{ id: "sample", color: "white", msg: "祝 開業", from: "無害林", sample: true }];
+  return shown.map((w, i) => {
+    const s = CAFE_WREATHS[i];
+    const wpx = s.w * MAP_W;
+    const hpx = (wpx * WREATH_VB.h) / WREATH_VB.w;
+    return (
+      <div key={w.id} className="pointer-events-none absolute" style={{ left: s.x * MAP_W - wpx / 2, top: s.base * MAP_H - hpx, width: wpx, height: hpx, zIndex: zOf(s.base), opacity: w.sample ? 0.75 : 1, filter: "drop-shadow(3px 4px 0 rgba(0,0,0,0.3))" }}>
+        <WreathSvg color={w.color} msg={w.msg} from={w.from} width={wpx} />
+      </div>
+    );
+  });
+}
+
+// 새 화환이 오면 알림 (찻집에 있는 동안)
+function WreathToasts({ list, api }) {
+  const [seen, setSeen] = useState(null);
+  useEffect(() => {
+    if (!list.length) {
+      if (seen === null) setSeen(new Set());
+      return;
+    }
+    if (seen === null) return setSeen(new Set(list.map((w) => w.id))); // 처음 불러온 건 알리지 않아요
+    const fresh = list.filter((w) => !seen.has(w.id));
+    if (!fresh.length) return;
+    fresh.forEach((w) => seen.add(w.id));
+    setSeen(new Set(seen));
+    const w = fresh[0];
+    if (w.by !== api?.nickname) api?.showToast?.(`${w.from}님의 축하 화환이 도착했어요`, "🌸");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [list]);
+  return null;
+}
+
+function CafeScene({ npcBubble, season, orders, debug, npcAlert, onNpcAlert, talk, onTalkNext, onTalkSkip, wreaths }) {
   // 🍡 카운터 진열: 들어올 때마다 메뉴 2개를 랜덤으로
   const [counterPicks, setCounterPicks] = useState([]);
   useEffect(() => {
@@ -271,6 +316,9 @@ function CafeScene({ npcBubble, season, orders, debug, npcAlert, onNpcAlert, tal
       {!NPC_IN_BG && <TeaNpc x={NPC_X} y={NPC_Y} z={zOf(COUNTER_NPC_POS.y)} scale={NPC_DOT} />}
       <TeaNpcLabel x={NPC_X} y={NPC_Y + (NPC_IN_BG ? 40 : 0)} bubble={npcBubble} width={NPC_W} alert={npcAlert} onAlert={onNpcAlert} talk={talk} onNext={onTalkNext} onSkip={onTalkSkip} />
 
+      {/* 🌸 개업 축하 화환 */}
+      {wreaths && <CafeWreaths list={wreaths} />}
+
       {/* 🍵 테이블 위 차·다식 (손님이 주문하면 모두에게 보여요) */}
       <TableItems orders={orders} seats={ALL_SEATS} mapW={MAP_W} mapH={MAP_H} />
 
@@ -312,6 +360,10 @@ export default function CafePage() {
     } catch {}
   }, []);
   useCafeAmbient(testAmbient || ambientOf(weather));
+  // 🌸 개업 축하 화환 (data.js wreathSchedule 기간에만)
+  const [showWreaths, setShowWreaths] = useState(false);
+  useEffect(() => setShowWreaths(wreathOpen()), []);
+  const { list: wreaths } = useWreaths(showWreaths);
   // 카운터 창에서 고른 것 (menu | craft | guide) — 카운터 창 대신 그 창을 열어요
   const [counterPick, setCounterPick] = useState(null);
 
@@ -385,12 +437,17 @@ export default function CafePage() {
       mapH={MAP_H}
       outside="#3b2a20"
       blockers={BLOCKERS}
-      spots={talk ? SPOTS_DURING_TALK : SPOTS}
+      spots={[...(talk ? SPOTS_DURING_TALK : SPOTS), ...(showWreaths ? [WREATH_SPOT] : [])]}
       exits={EXITS}
       spawns={SPAWNS}
       seats={ALL_SEATS}
       onSeatLeave={clearOrder}
-      hud={(api) => <TeaHouseHud tea={tea} api={api} />}
+      hud={(api) => (
+        <>
+          <TeaHouseHud tea={tea} api={api} />
+          {showWreaths && <WreathToasts list={wreaths} api={api} />}
+        </>
+      )}
       onEnter={handleEnter}
       renderModals={(openId, close, api) => {
         const closeAll = () => {
@@ -418,6 +475,7 @@ export default function CafePage() {
 
         <SpeakerModal open={view === "speaker"} onClose={closeAll} />
         <BoardModal open={view === "board"} onClose={closeAll} api={api} />
+        <WreathModal open={view === "wreath"} onClose={closeAll} canSend api={api} />
         <BookmarkModal open={view === "bookshelf"} onClose={closeAll} nickname={nicknameRef.current} />
         <ShowroomModal open={view === "showroom"} onClose={closeAll} />
         </>
@@ -434,6 +492,7 @@ export default function CafePage() {
         talk={talk}
         onTalkNext={nextTalk}
         onTalkSkip={endTalk}
+        wreaths={showWreaths ? wreaths : null}
       />
     </SimpleRoom>
   );

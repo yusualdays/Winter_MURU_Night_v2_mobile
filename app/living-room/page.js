@@ -72,11 +72,12 @@ const GREET_COOLDOWN = 3000;  // 인사 도배 방지 (3초에 한 번)
 // ===== 휴대폰 카메라 =====
 // 화면 전체에 맵을 욱여넣으면 폰에서는 너무 작아져요 → 좁은 화면에서는 "내 캐릭터를 따라다니는 카메라"로 바꿔요
 const CAMERA_FIT_BELOW = 0.45; // 맵 전체가 이 배율보다 작게 보여야 하면 카메라 모드
-const CAMERA_ZOOM = 0.5;       // 카메라 모드 배율 (배경 그림이 4배 확대라서 0.75면 도트가 정확히 3px로 또렷해요)
+const CAMERA_ZOOM = 0.42;      // 카메라 모드 배율 (작을수록 방이 넓게 보여요 · 예전 0.5)
 const UI_BOOST = 1.6; 
 const WALL_EXT_SRC = "/wall-extension.png"; // 배경 그림 위에 이어 붙이는 벽 + 천장 몰딩 (포스터·책꽂이 위 여유 공간)
 const WALL_EXT_H = 256; // 위로 늘린 벽 높이 (맵 기준 px, 그림 64px × 4배)
-const FLOOR_EXT_SRC = "/floor-extension.png"; // 배경 그림 아래에 이어 붙이는 나무 바닥 (세로로 긴 휴대폰 화면의 빈 곳 채우기)         // 카메라 모드에서 닉네임·버튼을 이만큼 키워서 읽기 쉽게
+const FLOOR_EXT_SRC = "/floor-extension.png"; // 배경 그림 아래에 이어 붙이는 나무 바닥 (세로로 긴 휴대폰 화면의 빈 곳 채우기)
+const FLOOR_WALK = 0.24; // 🚶 배경 그림 아래로 넓힌 "걸을 수 있는 바닥" (그림 높이의 24%) — 들어오는 자리 · 넉넉한 길         // 카메라 모드에서 닉네임·버튼을 이만큼 키워서 읽기 쉽게
 
 // 충돌은 아바타의 "발밑" 부분으로만 판정 (위에서 내려다보는 시점이라 자연스러움)
 // (캐릭터 크기가 바뀌어도 항상 발밑 가운데에 오도록 자동 계산)
@@ -412,12 +413,14 @@ export default function LivingRoom() {
   useEffect(() => {
     const setupMap = (w, h, withImage) => {
       const rects = BLOCKERS.map((o) => toRect(o, w, h));
-      mapRef.current = { w, h, rects };
+      const H = Math.round(h * (1 + FLOOR_WALK)); // 걸을 수 있는 전체 높이 (그림 + 아래로 넓힌 바닥)
+      mapRef.current = { w, h: H, rects };
       setHasBackground(withImage);
-      setMapSize({ w, h });
+      setMapSize({ w, h, H });
+      // 들어오는 자리: 식탁·의자 아래 넓은 바닥 가운데 (SPAWN.x 사용)
       setPos({
         x: clamp(SPAWN.x * w - AVATAR_WIDTH / 2, 0, w - AVATAR_WIDTH),
-        y: clamp(SPAWN.y * h - AVATAR_HEIGHT, 0, h - AVATAR_HEIGHT),
+        y: clamp(h + (H - h) * 0.5 - AVATAR_HEIGHT, 0, H - AVATAR_HEIGHT),
       });
     };
 
@@ -729,7 +732,7 @@ export default function LivingRoom() {
   useEffect(() => {
     if (!mapSize || leaving) return;
     const feet = { x: pos.x + FEET.offsetX, y: pos.y + FEET.offsetY, w: FEET.width, h: FEET.height };
-    const onDoor = inZone(feet, CAFE_DOOR, mapSize.w, mapSize.h);
+    const onDoor = inZone(feet, CAFE_DOOR, mapSize.w, mapSize.H);
     if (!onDoor) {
       doorArmedRef.current = true;
       return;
@@ -775,7 +778,7 @@ export default function LivingRoom() {
   // ===== 카메라 / 화면 배율 =====
   //  - 넓은 화면(PC·태블릿): 맵 전체가 한눈에 보이게 맞춰요 (예전과 동일)
   //  - 좁은 화면(휴대폰): 일정한 배율로 키우고 내 캐릭터를 따라가요
-  const fitScale = mapSize ? Math.min(vp.w / mapSize.w, vp.h / mapSize.h) : 1;
+  const fitScale = mapSize ? Math.min(vp.w / mapSize.w, vp.h / mapSize.H) : 1;
   const cameraMode = !!mapSize && fitScale < CAMERA_FIT_BELOW;
   // (가로 화면에서 맵 양옆이 비지 않게, 가로가 꽉 차는 배율보다 작아지지는 않아요)
   const scale = cameraMode ? Math.max(CAMERA_ZOOM, vp.w / mapSize.w) : fitScale;
@@ -785,7 +788,7 @@ export default function LivingRoom() {
   let camY = 0;
   if (mapSize) {
     const sw = mapSize.w * scale;
-    const sh = mapSize.h * scale;
+    const sh = mapSize.H * scale;
     if (!cameraMode) {
       camX = (vp.w - sw) / 2;
       camY = (vp.h - sh) / 2;
@@ -832,13 +835,13 @@ export default function LivingRoom() {
           className="absolute left-0 top-0 cursor-pointer will-change-transform"
           style={{
             width: mapSize.w,
-            height: mapSize.h,
+            height: mapSize.H,
             transformOrigin: "0 0",
             transform: `translate3d(${camX}px, ${camY}px, 0) scale(${scale})`,
             "--ui-boost": uiBoost, // 닉네임·말풍선 크기 배율 (휴대폰에서 키워요)
             imageRendering: "pixelated", // 픽셀아트를 흐리지 않고 또렷하게 확대
             background: hasBackground
-              ? `url(${BACKGROUND_SRC}) center / 100% 100%`
+              ? `url(${BACKGROUND_SRC}) 0 0 / 100% ${mapSize.h}px no-repeat, url(${FLOOR_EXT_SRC}) 0 ${mapSize.h}px / 100% auto repeat-y`
               : "repeating-linear-gradient(90deg, #6b4430 0 120px, #5e3b29 120px 240px)",
           }}
         >
@@ -863,17 +866,17 @@ export default function LivingRoom() {
               aria-hidden="true"
               className="pointer-events-none absolute left-0"
               style={{
-                top: mapSize.h,
+                top: mapSize.H,
                 width: mapSize.w,
                 height: mapSize.h * 1.2,
-                background: `url(${FLOOR_EXT_SRC}) 0 0 / 100% auto repeat-y`,
+                background: `url(${FLOOR_EXT_SRC}) 0 ${-(mapSize.H - mapSize.h)}px / 100% auto repeat-y`, // 위쪽(걷는 바닥) 무늬와 이어지게
                 imageRendering: "pixelated",
               }}
             />
           )}
 
           {/* 거실 분위기: 창밖 날씨(눈·불꽃) + 조명 오버레이 (클릭을 막지 않아요) */}
-          <StaticRoomAmbience lighting={lighting} weather={weather} mapW={mapSize.w} mapH={mapSize.h} />
+          <StaticRoomAmbience lighting={lighting} weather={weather} mapW={mapSize.w} mapH={mapSize.h} extTop={cameraMode && hasBackground ? WALL_EXT_H : 0} extBottom={cameraMode && hasBackground ? mapSize.h * 1.2 : 0} />
 
           {/* 벽에 걸린 영화 포스터 3장 (data.js movies의 poster 그림) */}
           <StaticWallPosters mapW={mapSize.w} mapH={mapSize.h} />
@@ -945,7 +948,7 @@ export default function LivingRoom() {
           {/* 아래쪽 가운데 문 표시 → ☕ 찻집 */}
           <div
             className="pointer-events-none absolute z-[4] flex flex-col items-center justify-end"
-            style={{ left: CAFE_DOOR.x * mapSize.w, top: (CAFE_DOOR.y - 0.05) * mapSize.h, width: CAFE_DOOR.w * mapSize.w, height: (CAFE_DOOR.h + 0.05) * mapSize.h }}
+            style={{ left: CAFE_DOOR.x * mapSize.w, top: (CAFE_DOOR.y - 0.03) * mapSize.H, width: CAFE_DOOR.w * mapSize.w, height: (CAFE_DOOR.h + 0.03) * mapSize.H }}
           >
             <span className="h-3 w-full bg-[#1a110e]/40" />
           </div>
@@ -977,7 +980,7 @@ export default function LivingRoom() {
           {/* ❄️ 눈덩이 피하기 미니게임 (눈덩이·"앗!"·폭죽 + 호스트 시작 버튼) */}
           <SnowGame
             mapW={mapSize.w}
-            mapH={mapSize.h}
+            mapH={mapSize.H}
             myId={myId}
             nickname={nickname}
             myPos={pos}
@@ -1033,7 +1036,7 @@ export default function LivingRoom() {
       <MovieWall open={openId === "posters"} onClose={closeDetail} />
       <Bookshelf open={openId === "bookshelf"} onClose={closeDetail} />
       {/* 🎵 오디오 선반 → 소리 설정 (찻집 스피커와 같아요) */}
-      <SpeakerModal open={openId === "speaker"} onClose={closeDetail} musicTitle="" />
+      <SpeakerModal open={openId === "speaker"} onClose={closeDetail}/>
 
       {/* 왼쪽 아래: 건배하기 버튼 + 모두의 화면에 건배 축하 */}
       <ToastParty compact={isTouch} nickname={nickname} onToast={() => setEmote({ type: "toast", id: Date.now() })} />
