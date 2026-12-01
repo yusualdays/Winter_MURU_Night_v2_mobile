@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { seasonByDate } from "./SeasonWindow";
-import { WreathSvg, WreathModal } from "./Wreath";
+import { WreathSvg } from "./Wreath";
 import { useWreaths, wreathOpen } from "../lib/wreath";
 
 // 🌸 가게 앞 축하 화환 자리 (가게 그림 폭 기준 %, 가운데 x) — 문(38~62%) 양옆으로 번갈아 세워요 (최신 6개)
@@ -114,7 +114,6 @@ export default function EntranceScene({ onEnter, disabled = false }) {
   const [showWreaths, setShowWreaths] = useState(false);
   useEffect(() => setShowWreaths(wreathOpen()), []);
   const { list: wreaths } = useWreaths(showWreaths);
-  const [wreathView, setWreathView] = useState(undefined); // undefined = 닫힘, null = 모두 보기, id = 그 화환
   useEffect(() => {
     try {
       const t = new URLSearchParams(window.location.search).get("season");
@@ -155,19 +154,17 @@ export default function EntranceScene({ onEnter, disabled = false }) {
       {/* 가게 */}
       <div className="absolute bottom-[14%] left-1/2 w-[92%] -translate-x-1/2 sm:w-[52%]" style={{ aspectRatio: "132 / 90", maxWidth: "min(560px, calc(50vh * 132 / 90))" }}>
         <Store snow={season === "winter"} />
-        {/* 🌸 가게 앞 축하 화환 (누르면 크게 보기) */}
+        {/* 🌸 가게 앞 축하 화환 (보기만 — 크게 보기·보내기는 찻집 안에서) */}
         {showWreaths &&
           wreaths.slice(0, WREATH_SLOTS.length).map((w, i) => (
-            <button
+            <div
               key={w.id}
-              type="button"
-              onClick={() => setWreathView(w.id)}
-              aria-label={`${w.from}님의 축하 화환`}
-              className="absolute bottom-[-4%] transition hover:-translate-y-1"
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-[-4%]"
               style={{ left: `${WREATH_SLOTS[i] - WREATH_W / 2}%`, width: `${WREATH_W}%`, zIndex: i < 2 ? 3 : 2, filter: "drop-shadow(2px 3px 0 rgba(0,0,0,0.3))" }}
             >
               <WreathSvg color={w.color} msg={w.msg} from={w.from} className="block h-auto w-full" />
-            </button>
+            </div>
           ))}
         <div className="pointer-events-none absolute left-[73%] top-[56%]">
           <span className="entry-steam absolute block h-3.5 w-1.5 rounded-full bg-white/70 blur-[2px]" />
@@ -177,26 +174,12 @@ export default function EntranceScene({ onEnter, disabled = false }) {
 
       {/* 제목 */}
       <div className="absolute inset-x-0 top-[calc(var(--sat,0px)+9%)] px-4 text-center">
-        <span className="inline-block border-2 border-amber-300/60 px-2 py-0.5 text-[11px] tracking-[0.2em] text-amber-300 sm:text-xs">저녁에만 문을 여는 온라인 찻집</span>
         <h1 className="mb-1 mt-2 text-[30px] font-bold text-[#fff7e6] sm:text-[40px]" style={{ textShadow: "3px 3px 0 #2b1d1a", letterSpacing: "0.12em" }}>
           無害林
         </h1>
         {/* 한 줄 문구는 휴대폰에서만 */}
         <p className="text-[13px] text-[#f1e3c6] sm:hidden">문을 열면, 따뜻한 차 한 잔이 기다려요</p>
       </div>
-
-      {/* 🌸 화환 모두 보기 (화환이 있을 때만) */}
-      {showWreaths && wreaths.length > 0 && (
-        <button
-          type="button"
-          onClick={() => setWreathView(null)}
-          className="absolute left-1/2 bottom-[calc(var(--sab,0px)+3.5%+3.35rem)] -translate-x-1/2 border-2 border-[#2b1d1a] bg-[#fde4f1] px-2 py-0 text-[11px] font-bold text-[#831843] shadow-[2px_2px_0_0_rgba(0,0,0,0.35)] sm:text-sm"
-          style={{ fontFamily: "Galmuri11, sans-serif" }}
-        >
-          🌸 축하 화환 {wreaths.length}개 보기
-        </button>
-      )}
-      <WreathModal open={wreathView !== undefined} onClose={() => setWreathView(undefined)} focusId={wreathView ?? null} />
 
       {/* 입장하기 */}
       <div className="absolute inset-x-0 bottom-[calc(var(--sab,0px)+3.5%)] text-center">
