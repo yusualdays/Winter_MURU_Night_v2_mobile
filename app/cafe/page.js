@@ -8,6 +8,7 @@ import { useCafeAmbient } from "../components/FocusMode";
 import { partyData } from "../data";
 import TeaHouseHud, { useTeaHouse } from "../components/TeaHouseHud";
 import TeaMenuBoard from "../components/TeaMenuBoard";
+import CurseRoom from "../components/CurseRoom";
 import TeaCraftModal from "../components/TeaCraft";
 import { CounterModal, SpeakerModal, BookmarkModal, ShowroomModal } from "../components/TeaRoomModals";
 import { TableItems, clearOrder } from "../components/TeaTable";
@@ -168,6 +169,8 @@ const ALL_SPOTS = [
   { id: "board", rect: BOARD, near: { x: 0.62, y: 0.33 }, radius: 95, icon: "📌", title: "게시판" },
   { id: "speaker", rect: { x: SPEAKER.x - 0.02, y: SPEAKER.y - 0.04, w: SPEAKER.w + 0.04, h: 0.04 }, near: { x: 0.44, y: 0.325 }, radius: 75, icon: "🎵", title: "BGM & 백색소음 설정" },
   { id: "bookshelf", rect: { x: BOOKSHELF.x, y: BOOKSHELF.y - 0.04, w: BOOKSHELF.w, h: 0.04 }, near: { x: 0.2, y: 0.78 }, radius: 130, icon: "🔖", title: "교환 독서 책갈피" },
+  // 🕯️ 숨은 방: 책장 위 왼쪽 구석에 바짝 붙어야만 작은 촛불이 떠요 (저주의 방, components/CurseRoom.js)
+  { id: "curse", rect: { x: 0.01, y: 0.615, w: 0.05, h: 0.03 }, near: { x: 0.05, y: 0.625 }, radius: 55, icon: "🕯️", title: "…?" },
   { id: "showroom", rect: { x: TEAWARE_SHELF.x, y: TEAWARE_SHELF.y - 0.04, w: TEAWARE_SHELF.w, h: 0.04 }, near: { x: 0.76, y: 0.68 }, radius: 120, icon: "🫖", title: "다구 쇼룸 / 스마트스토어 구경하기" },
 ];
 
@@ -478,6 +481,7 @@ export default function CafePage() {
         <WreathModal open={view === "wreath"} onClose={closeAll} canSend api={api} />
         <BookmarkModal open={view === "bookshelf"} onClose={closeAll} nickname={nicknameRef.current} />
         <ShowroomModal open={view === "showroom"} onClose={closeAll} />
+        <CurseRoom open={view === "curse"} onClose={closeAll} />
         </>
         );
       }}
