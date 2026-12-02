@@ -9,6 +9,8 @@ import { partyData } from "../data";
 import TeaHouseHud, { useTeaHouse } from "../components/TeaHouseHud";
 import TeaMenuBoard from "../components/TeaMenuBoard";
 import CurseRoom from "../components/CurseRoom";
+import PixelModal from "../components/PixelModal";
+import { ITEMS, useItems, giveItem } from "../lib/collect";
 import TeaCraftModal from "../components/TeaCraft";
 import { CounterModal, SpeakerModal, BookmarkModal, ShowroomModal } from "../components/TeaRoomModals";
 import { TableItems, clearOrder } from "../components/TeaTable";
@@ -172,6 +174,13 @@ const ALL_SPOTS = [
   // 🕯️ 숨은 방: 책장 위 왼쪽 구석에 바짝 붙어야만 작은 촛불이 떠요 (저주의 방, components/CurseRoom.js)
   { id: "curse", rect: { x: 0.01, y: 0.615, w: 0.05, h: 0.03 }, near: { x: 0.05, y: 0.625 }, radius: 55, icon: "🕯️", title: "…?" },
   { id: "showroom", rect: { x: TEAWARE_SHELF.x, y: TEAWARE_SHELF.y - 0.04, w: TEAWARE_SHELF.w, h: 0.04 }, near: { x: 0.76, y: 0.68 }, radius: 120, icon: "🫖", title: "다구 쇼룸 / 스마트스토어 구경하기" },
+];
+
+// 🎒 숨은 수집품 — 가까이 가야만 작게 반짝여요 · 한 번 주우면 사라져요 (lib/collect.js)
+//  🎫 전시티켓: 다구 선반 아래 그릇 속 · 🔦 손전등: 단체석(다인용 책상) 오른쪽 구석
+const ITEM_SPOTS = [
+  { id: "item:ticket", item: "ticket", rect: { x: 0.883, y: 0.683, w: 0.036, h: 0.028 }, near: { x: 0.87, y: 0.785 }, radius: 60, icon: "✨", title: "그릇 속에 뭐가…?" },
+  { id: "item:flashlight", item: "flashlight", rect: { x: 0.672, y: 0.835, w: 0.035, h: 0.025 }, near: { x: 0.715, y: 0.86 }, radius: 55, icon: "✨", title: "구석에 뭐가…?" },
 ];
 
 // 다연이 말하는 동안에는 카운터 버튼을 숨겨요 (말풍선을 가리지 않게)
@@ -431,6 +440,7 @@ export default function CafePage() {
     [say]
   );
 
+  const items = useItems(); // 🎒 내가 찾은 수집품
   return (
     <SimpleRoom
       roomId="teaHouse"
@@ -440,7 +450,7 @@ export default function CafePage() {
       mapH={MAP_H}
       outside="#3b2a20"
       blockers={BLOCKERS}
-      spots={[...(talk ? SPOTS_DURING_TALK : SPOTS), ...(showWreaths ? [WREATH_SPOT] : [])]}
+      spots={[...(talk ? SPOTS_DURING_TALK : SPOTS), ...(showWreaths ? [WREATH_SPOT] : []), ...ITEM_SPOTS.filter((sp) => !items.includes(sp.item))]}
       exits={EXITS}
       spawns={SPAWNS}
       seats={ALL_SEATS}
@@ -482,6 +492,7 @@ export default function CafePage() {
         <BookmarkModal open={view === "bookshelf"} onClose={closeAll} nickname={nicknameRef.current} />
         <ShowroomModal open={view === "showroom"} onClose={closeAll} />
         <CurseRoom open={view === "curse"} onClose={closeAll} />
+        <ItemFound id={view?.startsWith?.("item:") ? view.slice(5) : null} items={items} onClose={closeAll} />
         </>
         );
       }}
@@ -499,5 +510,33 @@ export default function CafePage() {
         wreaths={showWreaths ? wreaths : null}
       />
     </SimpleRoom>
+  );
+}
+
+// 🎒 수집품을 찾았을 때 뜨는 창 (열리는 순간 가방에 넣어요)
+function ItemFound({ id, items, onClose }) {
+  const it = id && ITEMS[id];
+  const [got, setGot] = useState(null);
+  useEffect(() => {
+    if (it) {
+      giveItem(id);
+      setGot(id);
+    }
+  }, [id, it]);
+  const shown = ITEMS[got];
+  const both = items.includes("ticket") && items.includes("flashlight");
+  return (
+    <PixelModal open={!!it} onClose={onClose} label="🎒 숨은 물건" title={shown ? `${shown.icon} ${shown.name}을(를) 찾았어요!` : ""} width={420}>
+      {shown && (
+        <div className="flex flex-col items-center gap-3 text-center">
+          <div className="text-6xl">{shown.icon}</div>
+          <p className="leading-relaxed text-amber-50/90">{shown.desc}</p>
+          <p className="text-sm text-amber-200">
+            {both ? "🎫 + 🔦 … 전시가 없는 날, 불 꺼진 전시실에 몰래 들어가 볼 수 있을 것 같아요." : "어딘가에 짝이 되는 물건이 또 있을 것 같아요."}
+          </p>
+          <button onClick={onClose} className="border-4 border-[#2b1d1a] bg-[#f5e6c8] px-5 py-1.5 font-bold text-[#2b1d1a]">챙기기</button>
+        </div>
+      )}
+    </PixelModal>
   );
 }

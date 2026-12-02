@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { ref, onValue } from "firebase/database";
 import { db } from "./firebase";
 import { partyData } from "../data";
+import { canSneak } from "./collect";
 
 export const ROOMS = {
   teaHouse: { href: "/cafe", name: "☕ 군산 온라인 찻집" },
@@ -170,9 +171,16 @@ export function setOwnerLocal(on) {
 
 // 이 방에 지금 들어갈 수 있는지 (기간 밖이면: 강제 오픈을 켠 호스트·사장님만)
 export function isRoomOpen(roomId, nickname) {
+  return isRoomOpenNormally(roomId, nickname) || isSneaking(roomId, nickname);
+}
+export function isRoomOpenNormally(roomId, nickname) {
   if (!LOCKABLE_ROOMS.includes(roomId)) return true;
   if (inSchedule(new Date(), roomId)) return true;
   return getForceOpen() && (isHost(nickname) || getOwnerLocal());
+}
+// 🔦 몰래 들어가기: 전시 기간이 아닌데 🎫 전시티켓 + 🔦 손전등을 둘 다 찾았으면 전시실에 들어갈 수 있어요 (불 꺼진 채로)
+export function isSneaking(roomId, nickname) {
+  return roomId === "exhibitionRoom" && !isRoomOpenNormally(roomId, nickname) && canSneak();
 }
 
 // "12월 1일 ~ 12월 31일" 같은 안내 문구

@@ -84,6 +84,7 @@ export default function SimpleRoom({
   roomId,
   roomName,
   welcome,
+  mapOverlay, // (api) => 지도 위에 덮는 것 (예: 🔦 몰래 들어온 전시실의 어둠 + 손전등 불빛) — 캐릭터보다 위, 버튼보다 아래
   welcomeTitle, // 환영 제목을 바꾸고 싶을 때 (예: 무해림 "어서 오세요.")
   mapW = 1600,
   mapH = 1200,
@@ -871,6 +872,8 @@ export default function SimpleRoom({
             style={{ zIndex: 2800, left: u.x, top: u.y + (u.isSitting ? 20 : 0), width: AVATAR_WIDTH, height: AVATAR_HEIGHT - (u.isSitting ? 30 : 0), transition: "left 0.12s linear, top 0.12s linear" }}
           />
         ))}
+
+        {mapOverlay?.(hudApi)}
 
         {/* 버튼은 테이블·분재보다 항상 위에 */}
         <div className="pointer-events-none absolute inset-0 [&_button]:pointer-events-auto" style={{ zIndex: 3000 }}>

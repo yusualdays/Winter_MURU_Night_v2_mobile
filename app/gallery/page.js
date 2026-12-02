@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import SimpleRoom from "../components/SimpleRoom";
+import { isSneaking, schedulesReady } from "../lib/rooms";
 import PixelModal from "../components/PixelModal";
 import { galleryData } from "../spaceData";
 import GalleryGuestbook, { useGuestbook } from "../components/GalleryGuestbook";
@@ -184,6 +185,25 @@ function GalleryScene({ playing, light, guideAlert, onOpenGuide }) {
   );
 }
 
+// 🔦 손전등: 지도 전체를 어둡게 덮고, 내 발 근처(보는 쪽으로 조금 앞)만 동그랗게 밝혀요
+const LIGHT_R = 230; // 불빛 반지름 (맵 px)
+function Flashlight({ feet, dir }) {
+  if (!feet) return <div className="pointer-events-none absolute inset-0" style={{ zIndex: 2900, background: "#05040a" }} />;
+  const ahead = { left: [-90, 0], right: [90, 0], up: [0, -110], down: [0, 60] }[dir] ?? [0, 0];
+  const cx = feet.x + ahead[0];
+  const cy = feet.y - 70 + ahead[1]; // 발보다 조금 위 (몸통·벽 쪽)
+  return (
+    <div
+      className="pointer-events-none absolute inset-0"
+      style={{
+        zIndex: 2900,
+        transition: "background 0.12s linear",
+        background: `radial-gradient(circle ${LIGHT_R}px at ${cx}px ${cy}px, rgba(255,240,200,0.06) 0%, rgba(5,4,10,0.35) 55%, rgba(5,4,10,0.97) 100%)`,
+      }}
+    />
+  );
+}
+
 export default function GalleryPage() {
   const guestbook = useGuestbook();
   const [playing, setPlaying] = useState(null); // 🎧 마지막으로 고른 LP { title, embed } — 전시실 LP가 돌아가요 (음악은 유튜브 새 창에서)
@@ -204,6 +224,15 @@ export default function GalleryPage() {
       if (!localStorage.getItem(GUIDE_SEEN_KEY)) setGuideAlert(true);
     } catch {}
   }, []);
+  // 🔦 전시 기간이 아닌데 전시티켓 + 손전등으로 몰래 들어왔으면 → 불 다 꺼지고 내 근처만 손전등 불빛
+  const [sneak, setSneak] = useState(false);
+  useEffect(() => {
+    let nick = "";
+    try {
+      nick = localStorage.getItem("partyNickname") || "";
+    } catch {}
+    schedulesReady().then(() => setSneak(isSneaking("exhibitionRoom", nick)));
+  }, []);
   const changeLight = (l) => {
     setLight(l);
     try {
@@ -214,7 +243,9 @@ export default function GalleryPage() {
     <SimpleRoom
       roomId="exhibitionRoom"
       roomName="🖼️ 전시회"
-      welcome={`${galleryData?.intro ?? ""} · 왼쪽 문 = ☕ 찻집`}
+      welcome={sneak ? "전시 기간이 아니라 불이 다 꺼져 있어요. 손전등 불빛 닿는 곳만 보여요 · 왼쪽 문 = ☕ 찻집" : `${galleryData?.intro ?? ""} · 왼쪽 문 = ☕ 찻집`}
+      welcomeTitle={sneak ? "🔦 쉿… 아무도 없는 전시실" : undefined}
+      mapOverlay={sneak ? (api) => <Flashlight feet={api.feet} dir={api.dir} /> : undefined}
       mapW={MAP_W}
       mapH={MAP_H}
       outside="#4a4038"
