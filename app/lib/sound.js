@@ -18,16 +18,25 @@ function load() {
   } catch {}
   return cur;
 }
+// 🔇 잠깐 음소거 (저주의 방처럼 들어가 있는 동안만) — 설정은 저장하지 않고, 나오면 원래대로
+let tempMute = false;
+const view = () => (tempMute ? { ...load(), bgmOn: false, sfxOn: false } : load());
+export function setTempMute(on) {
+  tempMute = !!on;
+  const v = view();
+  subs.forEach((f) => f(v));
+}
 export function getSound() {
   if (typeof window === "undefined") return { ...DEFAULT };
-  return load();
+  return view();
 }
 export function setSound(patch) {
   cur = { ...load(), ...patch };
   try {
     localStorage.setItem(KEY, JSON.stringify(cur));
   } catch {}
-  subs.forEach((f) => f(cur));
+  const v = view();
+  subs.forEach((f) => f(v));
 }
 // 0~1 (꺼져 있으면 0)
 export const bgmLevel = () => {
@@ -48,7 +57,7 @@ if (typeof window !== "undefined") {
   window.addEventListener("storage", (e) => {
     if (e.key !== KEY) return;
     cur = null;
-    const s = load();
+    const s = view();
     subs.forEach((f) => f(s));
   });
 }
@@ -57,7 +66,7 @@ if (typeof window !== "undefined") {
 export function useSound() {
   const [s, setS] = useState(DEFAULT);
   useEffect(() => {
-    setS(load());
+    setS(view());
     return onSound((v) => setS({ ...v }));
   }, []);
   return [s, setSound];

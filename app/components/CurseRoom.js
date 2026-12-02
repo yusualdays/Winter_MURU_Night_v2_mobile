@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import { setTempMute } from '../lib/sound';
 
 const MAX = 200;
 const AFTER = [
@@ -76,9 +77,13 @@ export default function CurseRoom({ open, onClose }) {
     setCount(readCount());
     setPhase('write');
     setText('');
+    setTempMute(true); // 🔇 방에 있는 동안 찻집 BGM·효과음 전부 끔 (나가면 원래대로)
     const onKey = (e) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      setTempMute(false);
+    };
   }, [open, onClose]);
 
   const burn = () => {
@@ -117,8 +122,7 @@ export default function CurseRoom({ open, onClose }) {
             <button onClick={onClose} disabled={phase === 'burning'} className="absolute -top-1 right-0 z-10 px-2 text-2xl text-[#c9a98a] hover:text-white disabled:opacity-30" aria-label="나가기">
               ×
             </button>
-            <p className="text-center text-xs tracking-[0.4em] text-[#a7826a]">찻집 구석, 아무도 모르는 방</p>
-            <h2 className="mb-1 mt-1 text-center text-2xl font-bold" style={{ textShadow: '0 0 12px rgba(255,90,40,.6)' }}>🕯️ 저주의 방</h2>
+            <h2 className="mb-1 text-center text-2xl font-bold" style={{ textShadow: '0 0 12px rgba(255,90,40,.6)' }}>🕯️ 저주의 방 🕯️</h2>
             <p className="mb-4 text-center text-sm text-[#c9a98a]">
               밖에서 화났던 일, 여기다 실컷 퍼부으세요.
               <br />
@@ -169,7 +173,8 @@ export default function CurseRoom({ open, onClose }) {
             <div className="relative mt-4 h-20">
               <Candle x="6%" />
               <Candle x="16%" delay={0.5} />
-              <Candle x="84%" delay={0.3} />
+              <Candle x="74%" delay={0.3} />
+              <Candle x="84%" delay={0.8} />
               <div className="absolute bottom-0 left-1/2 w-40 -translate-x-1/2">
                 <motion.div
                   className="mx-auto h-10 w-28 rounded-t-full"
