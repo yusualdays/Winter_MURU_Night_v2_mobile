@@ -46,10 +46,10 @@ export const galleryData = {
   //  color: 음반 표지 색
   listening: {
     playlists: [
-      { id: "lp1", title: "겨울밤 재즈", desc: "눈 오는 밤의 피아노 트리오", color: "#1e3a5f", url: "" },
-      { id: "lp2", title: "따뜻한 로파이", desc: "작품 보며 듣기 좋은 잔잔한 비트", color: "#7f1d1d", url: "" },
-      { id: "lp3", title: "클래식 소품", desc: "전시회의 기본, 고요한 클래식", color: "#14532d", url: "" },
-      { id: "lp4", title: "무해임의 올해 노래", desc: "호스트가 올해 가장 많이 들은 곡들", color: "#a16207", url: "" },
+      { id: "lp1", title: "겨울밤엔 선우정아", desc: "선우정아 미니콘서트", color: "#1e3a5f", url: "https://youtube.com/playlist?list=PL5eevznEUBHYzJx2GcUDforrvjdGn-CbB&si=szi5rVStuZykfS51" },
+      { id: "lp2", title: "김솔아를 아십니까?", desc: "The Christmas Song - Cy Leo & Sora Kim", color: "#7f1d1d", url: "https://youtu.be/azrh_9yHApM?si=Bs4fLS3AXXV3OFmp" },
+      { id: "lp3", title: "Ain’t Got No, I Got Life!", desc: "왠지 모르게 답답할 땐, 니나시몬", color: "#14532d", url: "https://youtu.be/OsPsLwCrOqk?si=nb8AQmpYj_YKVHCm" },
+      { id: "lp4", title: "겨울 차회", desc: "송년회BGM으로 어떠신지?", color: "#a16207", url: "https://youtu.be/_eZbXZFYOWk?si=ufPHNBWJTEp-uVPJ" },
     ],
   },
 };
