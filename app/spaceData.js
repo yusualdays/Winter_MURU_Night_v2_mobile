@@ -10,7 +10,7 @@ export const cafeData = {
 };
 
 export const galleryData = {
-  title: "전시 준비중",
+  title: "《전시 준비중》",
   intro: "호스트가 고른 올해의 장면들이에요. 작품 가까이 가서 살펴보세요.",
   // 작품 (앞의 4개는 벽 액자에, 5·6번째는 유리 진열장에 — 최대 6개)
   //  image: public/gallery 폴더에 그림을 넣고 "/gallery/파일이름.png" 로 적어요 (비워 두면 배경 그림에 그려진 작품이 그대로 보여요)
@@ -31,7 +31,7 @@ export const galleryData = {
   ],
   // 📜 전시 안내문 (입구 옆 안내판) — 처음 온 손님에게 "!"가 떠요
   guide: {
-    title: "전시 준비중", // 전시 제목
+    title: "《전시 준비중》", // 전시 제목
     theme: "준비중인 전시. 언제쯤 완성될까?", // 전시의 주제 (여러 줄 가능)
     // 전시 관람 순서
     steps: [
