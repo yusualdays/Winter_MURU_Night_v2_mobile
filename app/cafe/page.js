@@ -19,6 +19,8 @@ import { cafeData } from "../spaceData";
 import { recordCafeVisit, bonibamUnlocked, unlockSeen, markUnlockSeen } from "../lib/visits";
 import { WreathSvg, WreathModal, WREATH_VB } from "../components/Wreath";
 import { useWreaths, wreathOpen } from "../lib/wreath";
+import { ref as dbRef, onValue } from "firebase/database";
+import { db } from "../lib/firebase";
 
 // ☕ 군산 온라인 찻집 (teaHouse) — 입장하면 가장 먼저 오는 곳
 //  - 배경 그림: public/teahouse_bg.png (2400x1792, 통창 유리는 투명) — 아래 좌표는 모두 이 그림 기준 0~1 비율
@@ -244,6 +246,44 @@ function DebugOverlay() {
 }
 
 // 배경 그림 + 그 위에 올리는 것들 (npcBubble: 다연의 말풍선)
+// 📌 게시판 새 공지 ❗ — 마지막으로 본 공지 시각(이 기기)보다 새 공지가 있으면 게시판 위에 ❗, 게시판을 열면 사라져요
+const NOTICE_SEEN_KEY = "boardNoticeSeenAt";
+function useNoticeAlert() {
+  const [latest, setLatest] = useState(0);
+  const [seenAt, setSeenAt] = useState(Infinity); // 불러오기 전엔 안 띄워요
+  useEffect(() => {
+    try {
+      setSeenAt(Number(localStorage.getItem(NOTICE_SEEN_KEY)) || 0);
+    } catch {
+      setSeenAt(0);
+    }
+    if (!db) return;
+    return onValue(dbRef(db, "teaHouse/board/notices"), (snap) => {
+      let m = 0;
+      snap.forEach((c) => {
+        const at = Number(c.val()?.at) || 0;
+        if (at > m) m = at;
+      });
+      setLatest(m);
+    });
+  }, []);
+  const markSeen = useCallback(() => {
+    if (!latest) return;
+    setSeenAt(latest);
+    try {
+      localStorage.setItem(NOTICE_SEEN_KEY, String(latest));
+    } catch {}
+  }, [latest]);
+  return { alert: latest > seenAt, markSeen };
+}
+// 게시판 창이 열려 있으면 → 공지를 본 걸로 (열려 있는 동안 새로 올라온 것도)
+function NoticeSeen({ open, markSeen }) {
+  useEffect(() => {
+    if (open) markSeen();
+  }, [open, markSeen]);
+  return null;
+}
+
 // 🌸 찻집 안 화환 (최신 2개, 없으면 견본)
 function CafeWreaths({ list }) {
   const shown = list.length ? list.slice(0, CAFE_WREATHS.length) : [{ id: "sample", color: "white", msg: "祝 開業", from: "無害林", sample: true }];
@@ -279,7 +319,7 @@ function WreathToasts({ list, api }) {
   return null;
 }
 
-function CafeScene({ npcBubble, season, orders, debug, npcAlert, onNpcAlert, talk, onTalkNext, onTalkSkip, wreaths }) {
+function CafeScene({ npcBubble, season, orders, debug, npcAlert, onNpcAlert, talk, onTalkNext, onTalkSkip, wreaths, boardAlert }) {
   // 🍡 카운터 진열: 들어올 때마다 메뉴 2개를 랜덤으로
   const [counterPicks, setCounterPicks] = useState([]);
   useEffect(() => {
@@ -314,6 +354,14 @@ function CafeScene({ npcBubble, season, orders, debug, npcAlert, onNpcAlert, tal
 
       {/* 📌 게시판 (벽에 걸린 코르크 보드) */}
       <img src="/craft/cafe_board.png" alt="" draggable={false} className="pointer-events-none absolute object-contain drop-shadow-[3px_4px_0_rgba(0,0,0,0.25)]" style={pct(BOARD)} />
+      {/* 📌 새 공지 ❗ (게시판을 열면 사라져요) */}
+      {boardAlert && (
+        <div className="pointer-events-none absolute flex justify-center" style={{ left: BOARD.x * MAP_W, top: BOARD.y * MAP_H - 52, width: BOARD.w * MAP_W, zIndex: 2400 }}>
+          <span className="npc-alert flex h-[58px] w-[46px] items-center justify-center border-[4px] border-[#2b1d1a] bg-[#facc15] text-[40px] font-black leading-none text-[#2b1d1a] shadow-[4px_4px_0_0_rgba(0,0,0,0.35)]" style={{ scale: "var(--ui-boost, 1)", transformOrigin: "50% 100%" }}>
+            !
+          </span>
+        </div>
+      )}
 
       {/* 🌳 앞에 겹치는 물건들 (테이블·분재·선반) — 캐릭터가 뒤로 가면 가려져요 */}
       {OCCLUDERS.map((o, i) => (
@@ -426,13 +474,19 @@ export default function CafePage() {
       try {
         visited = localStorage.getItem("teaHouseVisited") === "true";
       } catch {}
+      // ❗는 "새 소식"이 있을 때 한 번만 — 띄우는 순간 "봤음"으로 기억해서, 다른 방에 갔다 와도 다시 안 떠요
+      //   (안내를 다시 듣고 싶으면 카운터 [💬 말걸기])
       if (!visited) {
         setAlertKind("guide");
         setNpcAlert(true);
+        try {
+          localStorage.setItem("teaHouseVisited", "true");
+        } catch {}
       } else if (bonibamUnlocked() && !unlockSeen()) {
         // 🌰 3번째 방문: 새 미니게임이 열렸다고 ❗로 알려요
         setAlertKind("unlock");
         setNpcAlert(true);
+        markUnlockSeen();
       } else {
         later(() => say(NPC_LINES.again, 4000), 600);
       }
@@ -441,6 +495,7 @@ export default function CafePage() {
   );
 
   const items = useItems(); // 🎒 내가 찾은 수집품
+  const notice = useNoticeAlert(); // 📌 게시판 새 공지 ❗
   return (
     <SimpleRoom
       roomId="teaHouse"
@@ -488,6 +543,7 @@ export default function CafePage() {
 
         <SpeakerModal open={view === "speaker"} onClose={closeAll} />
         <BoardModal open={view === "board"} onClose={closeAll} api={api} />
+        <NoticeSeen open={view === "board"} markSeen={notice.markSeen} />
         <WreathModal open={view === "wreath"} onClose={closeAll} canSend api={api} />
         <BookmarkModal open={view === "bookshelf"} onClose={closeAll} nickname={nicknameRef.current} />
         <ShowroomModal open={view === "showroom"} onClose={closeAll} />
@@ -507,6 +563,7 @@ export default function CafePage() {
         talk={talk}
         onTalkNext={nextTalk}
         onTalkSkip={endTalk}
+        boardAlert={notice.alert}
         wreaths={showWreaths ? wreaths : null}
       />
     </SimpleRoom>
