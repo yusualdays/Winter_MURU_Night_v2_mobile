@@ -8,6 +8,7 @@ import { getLook, saveLook } from './lib/session';
 import { playEnterSound } from './lib/doorbell';
 import EntranceScene from './components/EntranceScene';
 import LoadingScreen from './components/LoadingScreen';
+import PixelCharacter from './components/PixelCharacter';
 import { acceptInviteFromUrl } from './lib/invite';
 
 export default function EntranceGate() {
@@ -17,6 +18,9 @@ export default function EntranceGate() {
   const [look, setLook] = useState(DEFAULT_LOOK);
   const [error, setError] = useState('');
   const [entering, setEntering] = useState(false); // 찻집으로 들어가는 중 (로딩 화면)
+  // 🙋 다시 온 손님: 예전에 쓴 이름·모습이 있으면 [이대로 입장하기] 카드부터 (이름·모습은 이 기기 브라우저에 기억돼요)
+  const [savedName, setSavedName] = useState('');
+  const [welcomeOpen, setWelcomeOpen] = useState(false);
   // 🔑 코드가 붙은 링크(?invite=코드)로 오면 거실 입장 코드를 미리 기억해요 (찻집은 누구나)
   useEffect(() => {
     acceptInviteFromUrl();
@@ -33,7 +37,9 @@ export default function EntranceGate() {
     const saved = getLook();
     if (saved) setLook(normalizeLook(saved));
     try {
-      setNickname(localStorage.getItem('partyNickname') || '');
+      const n = localStorage.getItem('partyNickname') || '';
+      setNickname(n);
+      setSavedName(n.trim());
     } catch {}
   }, []);
 
@@ -43,10 +49,22 @@ export default function EntranceGate() {
   }, [isModalOpen]);
 
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && setIsModalOpen(false);
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      setIsModalOpen(false);
+      setWelcomeOpen(false);
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  // 기억해 둔 이름·모습 그대로 바로 입장
+  const enterAsSaved = () => {
+    saveLook(look);
+    setWelcomeOpen(false);
+    setEntering(true);
+    router.push('/cafe');
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -69,9 +87,48 @@ export default function EntranceGate() {
         onEnter={() => {
           playEnterSound(); // 드르륵 + 딸랑
           setError('');
-          setIsModalOpen(true);
+          if (savedName) setWelcomeOpen(true); // 다시 온 손님 → 이대로 입장 / 바꾸기
+          else setIsModalOpen(true); // 처음 온 손님 → 이름·모습 고르기
         }}
       />
+
+      {/* 🙋 다시 온 손님: 이대로 입장하기 */}
+      {welcomeOpen && (
+        <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onClick={() => setWelcomeOpen(false)}>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xs border-4 border-[#2b1d1a] bg-[#f5e6c8] px-5 pb-5 pt-4 text-center text-[#2b1d1a] shadow-[6px_6px_0_0_rgba(0,0,0,0.45)]"
+            style={{ fontFamily: 'Galmuri11, sans-serif' }}
+          >
+            <div className="mx-auto mb-2 flex h-[140px] items-end justify-center">
+              <PixelCharacter look={look} dir="down" scale={5} />
+            </div>
+            <p className="text-lg font-bold">{savedName}님,</p>
+            <p className="mb-4 break-keep text-sm leading-relaxed">
+              다시 오셨네요!
+              <br />
+              따뜻한 차 한 잔 준비할게요 🍵
+            </p>
+            <button
+              type="button"
+              onClick={enterAsSaved}
+              className="mb-2 w-full border-4 border-[#2b1d1a] bg-amber-400 py-2.5 text-base font-bold shadow-[3px_3px_0_0_rgba(0,0,0,0.35)] active:translate-y-0.5 active:shadow-none"
+            >
+              🍵 이대로 입장하기
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setWelcomeOpen(false);
+                setIsModalOpen(true);
+              }}
+              className="w-full border-4 border-[#2b1d1a] bg-white py-2 text-sm font-bold active:translate-y-0.5"
+            >
+              ✏️ 이름·모습 바꾸기
+            </button>
+          </div>
+        </div>
+      )}
 
       {isModalOpen && (
         <div
