@@ -243,7 +243,7 @@ export default function GalleryPage() {
       if (!localStorage.getItem(GUIDE_SEEN_KEY)) setGuideAlert(true);
     } catch {}
   }, []);
-  // 🔦 전시 기간이 아닌데 전시티켓 + 손전등으로 몰래 들어왔으면 → 불 다 꺼지고 내 근처만 손전등 불빛
+  // 🔦 전시 기간이 아닌데 미술관 열쇠 + 손전등으로 몰래 들어왔으면 → 불 다 꺼지고 내 근처만 손전등 불빛
   const [sneak, setSneak] = useState(false);
   const [sneakTalk, setSneakTalk] = useState(false); // 들어오자마자 내 캐릭터 혼잣말
   const [introDone, setIntroDone] = useState(false);

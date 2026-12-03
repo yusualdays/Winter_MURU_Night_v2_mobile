@@ -16,7 +16,7 @@ export const atticData = {
 };
 
 export const galleryData = {
-  // 🦹 불 꺼진 전시실 털이 (전시 기간 밖 + 🎫 전시티켓 + 🔦 손전등)
+  // 🦹 불 꺼진 전시실 털이 (전시 기간 밖 + 🗝️ 미술관 열쇠 + 🔦 손전등)
   //  code: 금고 비밀번호 (숫자 3개) — 쪽지 3장에 한 자리씩 적혀 있어요
   //  artwork: 금고 속 미공개 작품 (성공하면 보여 줘요 · image는 public/gallery 폴더에 넣고 "/gallery/파일이름.jpg")
   heist: {

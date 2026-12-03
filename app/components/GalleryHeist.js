@@ -1,6 +1,6 @@
 "use client";
 
-// 🦹 불 꺼진 전시실 털이 — 🎫 전시티켓 + 🔦 손전등으로 몰래 들어왔을 때만
+// 🦹 불 꺼진 전시실 털이 — 🗝️ 미술관 열쇠 + 🔦 손전등으로 몰래 들어왔을 때만
 //  1) 👮 경비원 피하기: 경비원이 손전등을 들고 정해진 길을 순찰해요. 불빛 안에 들어가면 "거기 누구야?!" → 찻집으로 쫓겨나요
 //     벤치에 앉아 있으면 숨은 걸로 쳐요
 //  2) 🧩 금고 열기: 전시실 곳곳 쪽지 3장(벤치 밑 · 안내문 뒤 · 음반 거치대 옆)에서 숫자를 모아 → 오른쪽 진열장 금고에 입력
@@ -293,7 +293,7 @@ export function HeistModals({ openId, close, heist, api, onAnyOpen }) {
         <div className="flex flex-col items-center gap-3 text-center">
           <div className="text-6xl">{heist.phase === "dawn" ? "💡" : "🔦"}</div>
           <p className="text-amber-50/90">{heist.phase === "dawn" ? "출근한 직원과 눈이 딱 마주쳤어요…" : "경비원 손전등에 딱 걸렸어요!"} 일단 찻집으로 도망쳐요.</p>
-          <p className="text-xs text-amber-100/70">🎫 티켓과 🔦 손전등은 그대로 있어요. 다음에 다시 도전!</p>
+          <p className="text-xs text-amber-100/70">🗝️ 열쇠와 🔦 손전등은 그대로 있어요. 다음에 다시 도전!</p>
           <button onClick={goCafe} className="border-4 border-[#2b1d1a] bg-[#b6411f] px-5 py-2 font-bold text-white">🏃 찻집으로 도망가기</button>
         </div>
       </PixelModal>

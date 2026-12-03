@@ -178,7 +178,7 @@ export function isRoomOpenNormally(roomId, nickname) {
   if (inSchedule(new Date(), roomId)) return true;
   return getForceOpen() && (isHost(nickname) || getOwnerLocal());
 }
-// 🔦 몰래 들어가기: 전시 기간이 아닌데 🎫 전시티켓 + 🔦 손전등을 둘 다 찾았으면 전시실에 들어갈 수 있어요 (불 꺼진 채로)
+// 🔦 몰래 들어가기: 전시 기간이 아닌데 🗝️ 미술관 열쇠 + 🔦 손전등을 둘 다 찾았으면 전시실에 들어갈 수 있어요 (불 꺼진 채로)
 export function isSneaking(roomId, nickname) {
   return roomId === "exhibitionRoom" && !isRoomOpenNormally(roomId, nickname) && canSneak();
 }

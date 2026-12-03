@@ -1,5 +1,6 @@
-// 🎒 숨은 수집품 (이 기기에 저장 — localStorage "partyItems" = ["ticket", "flashlight", ...])
-//  - 🎫 전시티켓: 찻집 다구 선반 아래 그릇 속
+// 🎒 숨은 수집품 (이 기기에 저장 — localStorage "partyItems" = ["galleryKey", "flashlight", ...])
+//  - 🗝️ 미술관 열쇠: 찻집 다구 선반 아래 그릇 속
+//  - 🎫 전시티켓(날짜 없음): 숨길 곳·쓰임새 정하는 중 (지금은 찾을 수 없어요)
 //  - 🔦 손전등: 찻집 단체석(다인용 책상) 오른쪽 구석
 //  - 🎫 + 🔦 둘 다 있으면 → 전시 기간이 아니어도 전시실에 몰래 들어갈 수 있어요 (불 꺼진 전시실, 손전등 불빛만)
 import { useEffect, useState } from "react";
@@ -8,7 +9,8 @@ const KEY = "partyItems";
 const subs = new Set();
 
 export const ITEMS = {
-  ticket: { icon: "🎫", name: "전시티켓", desc: "다구 선반 아래 그릇 속에 숨어 있던 전시실 입장권. 날짜 칸이 비어 있어요." },
+  galleryKey: { icon: "🗝️", name: "미술관 열쇠", desc: "다구 선반 아래 그릇 속에 숨겨져 있던 낡은 열쇠. 손잡이에 작게 '전시실'이라고 새겨져 있어요." },
+  ticket: { icon: "🎫", name: "전시티켓", desc: "날짜 칸이 비어 있는 전시실 입장권. 어디에 쓰는 걸까요?" },
   flashlight: { icon: "🔦", name: "손전등", desc: "단체석 구석에 굴러다니던 작은 손전등. 아직 불이 잘 들어와요." },
   // ☯️ 오행 조각 (목·화·토·금·수) — 다섯 개를 다 모으면 …
   wood: { icon: "🌱", name: "木 · 목", desc: "숲길이 끝나는 곳에 떨어져 있던 씨앗. 무해림 입구 길목에 심을 수 있어요." },
@@ -78,7 +80,7 @@ export function giveItem(id) {
   return true;
 }
 // 🔦 몰래 들어가기 준비 완료?
-export const canSneak = () => hasItem("ticket") && hasItem("flashlight");
+export const canSneak = () => hasItem("galleryKey") && hasItem("flashlight");
 
 export function useItems() {
   const [list, setList] = useState([]);

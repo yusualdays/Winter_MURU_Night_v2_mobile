@@ -188,9 +188,9 @@ const HEIST_LINES = {
 };
 
 // 🎒 숨은 수집품 — 가까이 가야만 작게 반짝여요 · 한 번 주우면 사라져요 (lib/collect.js)
-//  🎫 전시티켓: 다구 선반 아래 그릇 속 · 🔦 손전등: 단체석(다인용 책상) 오른쪽 구석
+//  🗝️ 미술관 열쇠: 다구 선반 아래 그릇 속 · 🔦 손전등: 단체석(다인용 책상) 오른쪽 구석
 const ITEM_SPOTS = [
-  { id: "item:ticket", item: "ticket", rect: { x: 0.883, y: 0.683, w: 0.036, h: 0.028 }, near: { x: 0.87, y: 0.785 }, radius: 60, icon: "✨", title: "그릇 속에 뭐가…?" },
+  { id: "item:galleryKey", item: "galleryKey", rect: { x: 0.883, y: 0.683, w: 0.036, h: 0.028 }, near: { x: 0.87, y: 0.785 }, radius: 60, icon: "✨", title: "그릇 속에 뭐가…?" },
   { id: "item:flashlight", item: "flashlight", rect: { x: 0.672, y: 0.835, w: 0.035, h: 0.025 }, near: { x: 0.715, y: 0.86 }, radius: 55, icon: "✨", title: "구석에 뭐가…?" },
 ];
 
@@ -565,7 +565,7 @@ export default function CafePage() {
         <ItemFound
           id={view?.startsWith?.("item:") ? view.slice(5) : null}
           onClose={closeAll}
-          extra={view === "item:ticket" || view === "item:flashlight" ? <p className="text-sm text-amber-200">{items.includes("ticket") && items.includes("flashlight") ? "🎫 + 🔦 … 전시가 없는 날, 불 꺼진 전시실에 몰래 들어가 볼 수 있을 것 같아요." : "어딘가에 짝이 되는 물건이 또 있을 것 같아요."}</p> : null}
+          extra={view === "item:galleryKey" || view === "item:flashlight" ? <p className="text-sm text-amber-200">{items.includes("galleryKey") && items.includes("flashlight") ? "🗝️ + 🔦 … 전시가 없는 날 밤, 이 열쇠로 불 꺼진 전시실 문을 몰래 열 수 있을 것 같아요." : "어딘가에 짝이 되는 물건이 또 있을 것 같아요."}</p> : null}
         />
         <AtticRoom open={view === "attic"} onClose={closeAll} nickname={nicknameRef.current} />
         </>
@@ -586,7 +586,7 @@ export default function CafePage() {
         wreaths={showWreaths ? wreaths : null}
       />
       {allElements(items) && <AtticLadder />}
-      {/* ✨ 아직 못 찾은 숨은 물건 반짝이: 🎫 전시티켓 · 🔦 손전등 · 🔥 火(저주의 방 구석) */}
+      {/* ✨ 아직 못 찾은 숨은 물건 반짝이: 🗝️ 미술관 열쇠 · 🔦 손전등 · 🔥 火(저주의 방 구석) */}
       {ITEM_SPOTS.filter((sp) => !items.includes(sp.item)).map((sp, i) => (
         <Sparkle key={sp.id} left={`${(sp.rect.x + sp.rect.w / 2) * 100}%`} top={`${(sp.rect.y + sp.rect.h / 2) * 100}%`} delay={i * 0.7} />
       ))}
