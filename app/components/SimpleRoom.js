@@ -10,7 +10,7 @@ import { db } from "../lib/firebase";
 import { getMyId, getLook } from "../lib/session";
 import { DEFAULT_LOOK, normalizeLook } from "../lib/pixelCharacter";
 import { schedulesReady, schedulesLoaded, useRoomSchedules, LOCKABLE_ROOMS } from "../lib/rooms";
-import { heistClosed } from "../lib/collect";
+import { heistClosed, allElements, useItems } from "../lib/collect";
 import { ROOMS, rememberFrom, takeArrival, lastExitOf, inZone, isRoomOpen, getForceOpen, setForceOpen, scheduleText, getOwnerLocal, setOwnerLocal } from "../lib/rooms";
 import GreetToast from "./GreetToast";
 import { watchUser, isAdminUser, ADMIN_UID, logout } from "../lib/forestAuth";
@@ -133,6 +133,7 @@ export default function SimpleRoom({
   const seatIdRef = useRef(null);
   const standPointRef = useRef(null);
   const [clock, setClock] = useState(0);          // 1분마다 오픈 기간 다시 확인
+  const myItems = useItems(); // ✨ 다섯 개의 조각을 다 모았으면 반짝이 이름표
   const lockedNoticeRef = useRef(null);           // 이미 "준비중" 안내를 띄운 통로
 
   const pressedKeys = useRef(new Set());
@@ -241,7 +242,7 @@ export default function SimpleRoom({
         return { focus: false, focusProp: "book" };
       }
     };
-    set(myRef, { nickname, ...look, room: roomId, joinedAt: serverTimestamp(), ...latest.current, isSitting: false, seatId: null, emote: null, isOwner: getOwnerLocal(), ...savedFocus() }).catch(() => {});
+    set(myRef, { nickname, ...look, room: roomId, joinedAt: serverTimestamp(), ...latest.current, isSitting: false, seatId: null, emote: null, isOwner: getOwnerLocal(), glow: allElements(), ...savedFocus() }).catch(() => {});
     // 📶 휴대폰이 잠들었다 깨는 등 연결이 끊겼다 다시 붙으면, 서버가 내 정보를 지웠을 수 있어요
     //    → 이름·방·모습까지 다시 등록하고 "창 닫으면 지우기"도 다시 걸어요 (안 그러면 위치만 남은 유령 '손님'이 생겨요)
     let firstConn = true;
@@ -252,7 +253,7 @@ export default function SimpleRoom({
         return;
       }
       onDisconnect(myRef).remove();
-      update(myRef, { nickname, ...look, room: roomId, isOwner: getOwnerLocal(), ...savedFocus(), ...latest.current }).catch(() => {});
+      update(myRef, { nickname, ...look, room: roomId, isOwner: getOwnerLocal(), glow: allElements(), ...savedFocus(), ...latest.current }).catch(() => {});
     });
     return () => {
       offConn();
@@ -858,9 +859,9 @@ export default function SimpleRoom({
         {tapFx && <TapRipple key={tapFx.id} x={tapFx.x} y={tapFx.y} size={Math.max(64, 44 / scale)} />}
 
         {Object.entries(others).map(([id, u]) => (
-          <Avatar key={id} nickname={u.nickname || "손님"} x={u.x} y={u.y} isMoving={!!u.isMoving} dir={u.dir || "down"} look={normalizeLook(u)} emote={u.emote} chat={bubbles[id]} sitting={!!u.isSitting} sitLegs={!!(u.isSitting && seatLegs[u.seatId])} owner={!!u.isOwner} focus={!!u.focus} focusProp={u.focusProp} eating={false} action={u.action} z={100 + Math.round(u.y + AVATAR_HEIGHT)} smooth />
+          <Avatar key={id} nickname={u.nickname || "손님"} x={u.x} y={u.y} isMoving={!!u.isMoving} dir={u.dir || "down"} look={normalizeLook(u)} emote={u.emote} chat={bubbles[id]} sitting={!!u.isSitting} sitLegs={!!(u.isSitting && seatLegs[u.seatId])} owner={!!u.isOwner} focus={!!u.focus} focusProp={u.focusProp} eating={false} action={u.action} glow={!!u.glow} z={100 + Math.round(u.y + AVATAR_HEIGHT)} smooth />
         ))}
-        <Avatar nickname={nickname} x={pos.x} y={pos.y} isMoving={isMoving} dir={dir} look={look} emote={emote} chat={bubbles.me} sitting={!!seatId} sitLegs={!!seatLegs[seatId]} owner={isOwner} focus={focus} focusProp={focusProp} eating={false} action={action} z={100 + Math.round(pos.y + AVATAR_HEIGHT)} isMe />
+        <Avatar nickname={nickname} x={pos.x} y={pos.y} isMoving={isMoving} dir={dir} look={look} emote={emote} chat={bubbles.me} sitting={!!seatId} sitLegs={!!seatLegs[seatId]} owner={isOwner} focus={focus} focusProp={focusProp} eating={false} action={action} glow={allElements(myItems)} z={100 + Math.round(pos.y + AVATAR_HEIGHT)} isMe />
 
         {/* 🍵 다른 사람 캐릭터 누르기 → [대화 신청하기] (투명 버튼) */}
         {Object.entries(others).map(([id, u]) => (

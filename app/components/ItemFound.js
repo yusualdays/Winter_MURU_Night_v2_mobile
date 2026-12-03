@@ -14,7 +14,6 @@ export function ElementRow({ items }) {
         return (
           <div key={e.id} className={`flex w-[58px] flex-col items-center border-4 border-[#2b1d1a] px-1 py-1 ${has ? "bg-[#f5e6c8] text-[#2b1d1a]" : "bg-[#1a1420] text-[#8a7a68]"}`}>
             <span className="text-xl">{has ? ITEMS[e.id].icon : "？"}</span>
-            <span className="text-sm font-black">{e.hanja}</span>
             {!has && <span className="text-center text-[9px] leading-tight">{e.hint}</span>}
           </div>
         );
@@ -47,7 +46,7 @@ export default function ItemFound({ id, onClose, extra = null, already = null })
           {isElement && (
             <>
               <ElementRow items={items} />
-              <p className="text-sm text-amber-200">{done ? "☯️ 다섯 조각이 모두 모였어요! 찻집 천장 쪽에서 무언가 삐걱거려요…" : "☯️ 오행 조각을 모두 모으면 무슨 일이 생길까요?"}</p>
+              <p className="text-sm text-amber-200">{done ? "✨ 다섯 개의 조각이 모두 모였어요! 찻집 천장 쪽에서 무언가 삐걱거려요…" : "✨ 다섯 개의 조각을 모두 모으면 무슨 일이 생길까요?"}</p>
             </>
           )}
           <button onClick={onClose} className="border-4 border-[#2b1d1a] bg-[#f5e6c8] px-5 py-1.5 font-bold text-[#2b1d1a]">챙기기</button>

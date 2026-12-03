@@ -34,7 +34,7 @@ import { db } from "../lib/firebase";
 import { getMyId, getLook } from "../lib/session";
 import ItemFound from "../components/ItemFound";
 import Sparkle from "../components/Sparkle";
-import { useItems } from "../lib/collect";
+import { useItems, allElements } from "../lib/collect";
 import { DEFAULT_LOOK, normalizeLook } from "../lib/pixelCharacter";
 import {
   BACKGROUND_SRC,
@@ -271,7 +271,7 @@ export default function LivingRoom() {
     const myRef = ref(db, `users/${myId}`);
     onDisconnect(myRef).remove();
     // 유저 데이터: { nickname, hair, hairColor, skin, outfit } + 위치
-    set(myRef, { nickname, ...look, room: "livingRoom", isOwner: getOwnerLocal(), joinedAt: serverTimestamp(), ...latest.current, emote: null }).catch((err) =>
+    set(myRef, { nickname, ...look, room: "livingRoom", isOwner: getOwnerLocal(), glow: allElements(), joinedAt: serverTimestamp(), ...latest.current, emote: null }).catch((err) =>
       console.error("접속자 등록 실패:", err)
     );
     // 📶 연결이 끊겼다 다시 붙으면 (휴대폰 잠자기 등) → 서버가 지운 내 정보를 다시 등록 + "창 닫으면 지우기" 다시 걸기
@@ -283,7 +283,7 @@ export default function LivingRoom() {
         return;
       }
       onDisconnect(myRef).remove();
-      update(myRef, { nickname, ...look, room: "livingRoom", isOwner: getOwnerLocal(), ...latest.current }).catch(() => {});
+      update(myRef, { nickname, ...look, room: "livingRoom", isOwner: getOwnerLocal(), glow: allElements(), ...latest.current }).catch(() => {});
     });
     return () => {
       offConn();
@@ -977,12 +977,13 @@ export default function LivingRoom() {
               chat={bubbles[id]}
               sitting={!!u.isSitting}
               owner={!!u.isOwner}
+              glow={!!u.glow}
               smooth
             />
           ))}
 
           {/* 내 아바타 */}
-          <Avatar nickname={nickname} x={pos.x} y={pos.y} isMoving={isMoving} dir={dir} look={look} emote={emote} chat={bubbles.me} sitting={!!seatId} owner={ownerMode} isMe />
+          <Avatar nickname={nickname} x={pos.x} y={pos.y} isMoving={isMoving} dir={dir} look={look} emote={emote} chat={bubbles.me} sitting={!!seatId} owner={ownerMode} glow={allElements(livingItems)} isMe />
 
           {/* ❄️ 눈덩이 피하기 미니게임 (눈덩이·"앗!"·폭죽 + 호스트 시작 버튼) */}
           <SnowGame

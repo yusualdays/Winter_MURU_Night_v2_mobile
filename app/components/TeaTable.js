@@ -270,7 +270,7 @@ export function OrderBar({ seat, order, api, extra = null }) {
     api.playAction("pouring");
     // 🏺 土: 차를 세 번 주문하면 다연이 깨진 찻사발 조각을 몰래 건네줘요 (☯️ 오행)
     if (bump("teaOrderCount") >= 3 && !hasItem("earth")) {
-      setTimeout(() => api.showToast("다연: 저… 이거, 깨진 사발인데 버리기 아까워서요.", "🏺"), 2200);
+      setTimeout(() => api.showToast("다연: 저… 이거, 가마 옆에 있던 건데 아직 따뜻해요.", "🪨"), 2200);
       setTimeout(() => api.openDetail("item:earth"), 4200);
     }
   };

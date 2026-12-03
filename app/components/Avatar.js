@@ -40,6 +40,7 @@ export default function Avatar({
   focus = false, // 📖 공부 집중 모드: 머리 위 "📖 집중 중..." + 책 읽기 / 노트북 하는 모습
   focusProp = 'book', // 집중 모드 소품: 'book' | 'laptop'
   action = null, // 찻집 식음료 모션 { type: "pouring" | "drinking" | "eating", at }
+  glow = false, // ✨ 다섯 개의 조각을 다 모은 사람: 닉네임이 금빛으로 반짝여요
   z, // 겹치는 순서 (찻집: 발 위치가 아래일수록 앞에 — 테이블·분재 뒤로 가면 가려져요)
 }) {
   const cheering = emote?.type === 'toast'; // 건배 중이면 잔을 번쩍 드는 포즈
@@ -82,15 +83,27 @@ export default function Avatar({
         )}
 
         {/* 닉네임 (내 캐릭터는 노란 테두리) */}
+        {glow && <style>{`@keyframes name-glow{0%,100%{box-shadow:0 0 6px 1px rgba(255,214,110,.55)}50%{box-shadow:0 0 16px 4px rgba(255,226,140,.95)}}@keyframes name-shine{0%{background-position:-120% 0}60%,100%{background-position:220% 0}}`}</style>}
         <div
-          className={`absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-slate-900/80 px-3 py-1 text-sm font-bold text-white shadow-lg ring-1 ${
-            isMe ? 'ring-amber-300' : 'ring-white/20'
+          className={`absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-3 py-1 text-sm font-bold shadow-lg ring-1 ${
+            glow ? 'text-[#3a2410] ring-amber-200' : `bg-slate-900/80 text-white ${isMe ? 'ring-amber-300' : 'ring-white/20'}`
           }`}
-          style={{ scale: 'var(--ui-boost, 1)', transformOrigin: '50% 100%' }} // 휴대폰에서는 닉네임을 키워요
+          style={{
+            scale: 'var(--ui-boost, 1)', // 휴대폰에서는 닉네임을 키워요
+            transformOrigin: '50% 100%',
+            ...(glow
+              ? {
+                  background: 'linear-gradient(100deg, #f7d77a 0%, #f7d77a 40%, #fff8dc 50%, #f7d77a 60%, #e9b949 100%)',
+                  backgroundSize: '220% 100%',
+                  animation: 'name-glow 2.4s ease-in-out infinite, name-shine 3.2s linear infinite',
+                }
+              : {}),
+          }}
         >
+          {glow && <span className="mr-1">✨</span>}
           {nickname}
           {owner && <span className="ml-1" title="사장님">🍵</span>}
-          <span className="absolute left-1/2 top-full -translate-x-1/2 border-x-4 border-t-4 border-x-transparent border-t-slate-900/80" />
+          <span className={`absolute left-1/2 top-full -translate-x-1/2 border-x-4 border-t-4 border-x-transparent ${glow ? 'border-t-[#e9b949]' : 'border-t-slate-900/80'}`} />
         </div>
 
         {/* 바닥 그림자 (앉아 있을 때는 숨김) */}

@@ -281,7 +281,7 @@ export function HeistModals({ openId, close, heist, api, onAnyOpen }) {
           <p className="font-bold text-amber-200">「{STOLEN.title}」</p>
           {STOLEN.description && <p className="whitespace-pre-line text-sm text-amber-50/85">{STOLEN.description}</p>}
           <div className="mt-1 w-full border-t-2 border-dashed border-amber-100/30 pt-3 text-sm text-amber-50">
-            <p>🪙 <b>{metal.name}</b> 조각을 손에 넣었어요. (오행 1/5)</p>
+            <p>{metal.icon} <b>{metal.name}</b>을(를) 손에 넣었어요. (다섯 개의 조각 중 하나)</p>
             <p className="mt-1">🦹 캐릭터 꾸미기에 <b>도둑 줄무늬</b> 옷이 생겼어요.</p>
             <p className="mt-1 text-amber-100/70">내일 이 진열장엔 … 무슨 일이 생길까요?</p>
           </div>
