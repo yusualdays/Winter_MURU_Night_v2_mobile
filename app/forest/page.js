@@ -8,6 +8,8 @@ import { isHost } from "../lib/rooms";
 import { startBirds, stopBirds } from "../lib/birdsong";
 import { useSound, volumeControl } from "../lib/sound";
 import SimpleRoom from "../components/SimpleRoom";
+import ItemFound from "../components/ItemFound";
+import { useItems } from "../lib/collect";
 import PixelModal from "../components/PixelModal";
 import { SettingsPanel } from "../components/TeaHouseHud";
 import { SettingsPopup, VolumeRow, ToggleRow, Section, L_INPUT, L_BTN, L_BTN_MAIN } from "../components/RoomSettings";
@@ -94,6 +96,45 @@ function useForest() {
   return { trees, host };
 }
 
+// 🌱 木 씨앗 (☯️ 오행) — 숲길 맨 끝에서 줍고, 입구 길목에 심으면 랜덤 식물이 자라요
+//  Firebase forest/sprouts/{닉네임} = { nickname, kind, x, at } — 한 사람당 하나, 모두에게 보여요
+const SPROUT_KINDS = [
+  { e: "🌷", name: "튤립" },
+  { e: "🌻", name: "해바라기" },
+  { e: "🌼", name: "데이지" },
+  { e: "🪻", name: "라벤더" },
+  { e: "🌵", name: "선인장" },
+  { e: "🍄", name: "버섯" },
+  { e: "🌿", name: "허브" },
+  { e: "🌹", name: "장미" },
+  { e: "🍀", name: "네잎클로버", rare: true },
+];
+const SEEDBED_X = 250; // 심는 곳 (숲 입구 길목)
+const SPROUT_ZONES = [[170, 320], [440, 590]]; // 자라는 자리 (입구 안내판은 피해서)
+function useSprouts() {
+  const [list, setList] = useState([]);
+  useEffect(() => {
+    if (!db) return;
+    return onValue(ref(db, "forest/sprouts"), (snap) => setList(Object.entries(snap.val() || {}).map(([key, v]) => ({ key, ...v }))));
+  }, []);
+  return list;
+}
+function pickSprout() {
+  const pool = SPROUT_KINDS.flatMap((k, i) => (k.rare ? [i] : [i, i, i])); // 네잎클로버는 드물게
+  const kind = pool[Math.floor(Math.random() * pool.length)];
+  const z = SPROUT_ZONES[Math.floor(Math.random() * SPROUT_ZONES.length)];
+  return { kind, x: Math.round(z[0] + Math.random() * (z[1] - z[0])) };
+}
+function Sprout({ s, mine }) {
+  const k = SPROUT_KINDS[s.kind] ?? SPROUT_KINDS[0];
+  return (
+    <div className="pointer-events-none absolute flex -translate-x-1/2 flex-col items-center" style={{ left: s.x, top: TREE_Y - 48 + (s.x % 3) * 5, zIndex: 100 + TREE_Y + 40 }}>
+      <span className="text-[52px] leading-none" style={{ animation: "forest-grow 1.2s ease-out", transformOrigin: "50% 100%", filter: "drop-shadow(2px 3px 0 rgba(0,0,0,.25))" }}>{k.e}</span>
+      <span className={`mt-0.5 whitespace-nowrap px-1 text-[13px] font-bold ${mine ? "bg-amber-200 text-[#2b1d1a]" : "bg-black/35 text-white"}`}>{s.nickname}</span>
+    </div>
+  );
+}
+
 // 🔐 관리자 로그인 상태 + 비밀 나무 내용 (관리자만 서버에서 받아와요)
 function useAdminSecrets() {
   const [user, setUser] = useState(null);
@@ -115,7 +156,7 @@ function useAdminSecrets() {
 }
 
 // ---------------- 🗺️ 숲 그림 ----------------
-function ForestScene({ mapW, trees, nearKey, isMine, benchBusy, benchX, onToStart, guideAlert, onOpenGuide }) {
+function ForestScene({ mapW, trees, nearKey, isMine, benchBusy, benchX, onToStart, guideAlert, onOpenGuide, sprouts = [], myNick = "", seedHere = false }) {
   const now = Date.now();
   return (
     <div className="absolute inset-0">
@@ -136,6 +177,11 @@ function ForestScene({ mapW, trees, nearKey, isMine, benchBusy, benchX, onToStar
           size={0.9 + ((Math.round(t.x) * 7) % 5) / 20}
         />
       ))}
+      {sprouts.map((s) => (
+        <Sprout key={s.key} s={s} mine={s.nickname === myNick} />
+      ))}
+      {/* 🌱 씨앗 반짝 (숲길 맨 끝, 아직 안 주웠으면) */}
+      {seedHere && <span className="pointer-events-none absolute animate-pulse text-3xl" style={{ left: mapW - 480, top: TREE_Y + 40 }}>✨</span>}
       <TrailEnd x={mapW - 260} groundY={TREE_Y + 4} count={trees.length + 1} onToStart={onToStart} />
       <ForestGrade />
     </div>
@@ -560,6 +606,18 @@ export default function ForestPage() {
   const birdVol = 0.05 * Math.min(2.5, sndAll.sfxVol / 20); // 효과음 20 = 예전 새소리 크기
   const [guideAlert, setGuideAlert] = useState(false); // 📜 처음 오면 안내판 위 "!"
   const openRef = useRef(null);
+  // ☯️ 木 씨앗 · 🌷 새싹
+  const items = useItems();
+  const sprouts = useSprouts();
+  const mySprout = sprouts.find((p) => p.nickname === (nickname || "손님"));
+  const [sproutMsg, setSproutMsg] = useState(null);
+  const plantSeed = (api) => {
+    const { kind, x } = pickSprout();
+    const name = nickname || "손님";
+    if (db) set(ref(db, `forest/sprouts/${keyOf(name)}`), { nickname: name, kind, x, at: serverTimestamp() }).catch(() => setSproutMsg({ err: true }));
+    setSproutMsg({ kind });
+    api?.teleport(x, 0.86 * MAP_H);
+  };
   const apiRef = useRef(null);
 
   useEffect(() => {
@@ -692,8 +750,29 @@ export default function ForestPage() {
           />
         );
       }}
-      spots={[{ id: GUIDE_ID, rect: { x: (INTRO_X - 50) / mapW, y: (TREE_Y - 110) / MAP_H, w: 100 / mapW, h: 0.03 }, near: { x: INTRO_X / mapW, y: 0.86 }, radius: 110, icon: "📜", title: "이용안내" }]}
+      spots={[
+        ...(items.includes("wood") ? [] : [{ id: "seed", rect: { x: (mapW - 500) / mapW, y: (TREE_Y + 20) / MAP_H, w: 60 / mapW, h: 0.03 }, near: { x: (mapW - 470) / mapW, y: 0.86 }, radius: 100, icon: "✨", title: "발밑에 뭔가…?" }]),
+        ...(items.includes("wood") && !mySprout ? [{ id: "seedbed", rect: { x: (SEEDBED_X - 40) / mapW, y: (TREE_Y + 10) / MAP_H, w: 80 / mapW, h: 0.03 }, near: { x: SEEDBED_X / mapW, y: 0.86 }, radius: 90, icon: "🌱", title: "길목에 씨앗 심기" }] : []),
+        { id: GUIDE_ID, rect: { x: (INTRO_X - 50) / mapW, y: (TREE_Y - 110) / MAP_H, w: 100 / mapW, h: 0.03 }, near: { x: INTRO_X / mapW, y: 0.86 }, radius: 110, icon: "📜", title: "이용안내" },
+      ]}
       renderModals={(openId, close) => [
+        <ItemFound key="seed" id={openId === "seed" ? "wood" : null} onClose={close} extra={<p className="text-sm text-amber-200">🌱 숲 입구 길목에 심을 수 있을 것 같아요.</p>} />,
+        <PixelModal key="seedbed" open={openId === "seedbed" || !!sproutMsg && openId === "seedbed"} onClose={() => (setSproutMsg(null), close())} label="🌳 무해림" title={sproutMsg ? "새싹이 돋았어요!" : "🌱 씨앗 심기"} width={380}>
+          {!sproutMsg ? (
+            <div className="flex flex-col items-center gap-3 text-center">
+              <p className="text-amber-50/90">숲길 끝에서 주운 씨앗을 여기 길목에 심어 볼까요?<br />무엇이 자랄지는 심어 봐야 알아요.</p>
+              <button onClick={() => plantSeed(apiRef.current)} className="border-4 border-[#2b1d1a] bg-[#4d7c0f] px-5 py-2 font-bold text-white">🌱 심기</button>
+            </div>
+          ) : sproutMsg.err ? (
+            <p className="text-center text-amber-50/90">지금은 저장할 수 없어요. 잠시 뒤에 다시 해 주세요.</p>
+          ) : (
+            <div className="flex flex-col items-center gap-2 text-center">
+              <span className="text-6xl">{SPROUT_KINDS[sproutMsg.kind].e}</span>
+              <p className="font-bold text-amber-200">{SPROUT_KINDS[sproutMsg.kind].name}{SPROUT_KINDS[sproutMsg.kind].rare ? " — 행운이에요! 🍀" : ""}</p>
+              <p className="text-sm text-amber-50/80">길목에 내 이름표를 단 {SPROUT_KINDS[sproutMsg.kind].name}이(가) 자라요. 다른 손님들도 볼 수 있어요.</p>
+            </div>
+          )}
+        </PixelModal>,
         <PixelModal key={GUIDE_ID} open={openId === GUIDE_ID} onClose={close} title="🌳 무해림 이용안내" width={520}>
           <ForestGuide
             onSeen={() => {
@@ -720,7 +799,7 @@ export default function ForestPage() {
         </PixelModal>,
       ]}
     >
-      <ForestScene mapW={mapW} trees={trees} nearKey={null} isMine={isMine} guideAlert={guideAlert} onOpenGuide={() => openRef.current?.(GUIDE_ID)} benchBusy={false} benchX={benchX} onToStart={() => apiRef.current?.teleport(START_X, 0.86 * MAP_H)} />
+      <ForestScene mapW={mapW} trees={trees} nearKey={null} isMine={isMine} guideAlert={guideAlert} onOpenGuide={() => openRef.current?.(GUIDE_ID)} benchBusy={false} benchX={benchX} onToStart={() => apiRef.current?.teleport(START_X, 0.86 * MAP_H)} sprouts={sprouts} myNick={nickname || "손님"} seedHere={!items.includes("wood")} />
     </SimpleRoom>
   );
 }

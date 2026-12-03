@@ -11,10 +11,36 @@ export const ITEMS = {
   ticket: { icon: "🎫", name: "전시티켓", desc: "다구 선반 아래 그릇 속에 숨어 있던 전시실 입장권. 날짜 칸이 비어 있어요." },
   flashlight: { icon: "🔦", name: "손전등", desc: "단체석 구석에 굴러다니던 작은 손전등. 아직 불이 잘 들어와요." },
   // ☯️ 오행 조각 (목·화·토·금·수) — 다섯 개를 다 모으면 …
-  metal: { icon: "🪙", name: "金 · 금", desc: "불 꺼진 전시실 금고(金庫) 속에 있던 금빛 조각. 오행 중 하나예요." },
+  wood: { icon: "🌱", name: "木 · 목", desc: "숲길이 끝나는 곳에 떨어져 있던 씨앗. 무해림 입구 길목에 심을 수 있어요." },
+  fire: { icon: "🔥", name: "火 · 화", desc: "저주를 세 장 태운 화로 속에 꺼지지 않고 남은 불씨." },
+  earth: { icon: "🏺", name: "土 · 토", desc: "다연이 몰래 건넨 깨진 찻사발 조각. \"버리기 아까워서요.\"" },
+  metal: { icon: "🪙", name: "金 · 금", desc: "불 꺼진 전시실 금고(金庫) 속에 있던 금빛 조각." },
+  water: { icon: "💧", name: "水 · 수", desc: "거실 창가 유리에 맺혀 있던, 얼지 않는 물방울." },
   // 🦹 숨은 의상 (꾸미기에서 입을 수 있어요)
   thiefSuit: { icon: "🦹", name: "도둑 줄무늬 티", desc: "캐릭터 꾸미기에 '도둑 줄무늬'가 생겼어요." },
 };
+
+// ☯️ 오행 — 목·화·토·금·수 (hint: 못 찾은 조각에 보이는 힌트)
+export const ELEMENTS = [
+  { id: "wood", hanja: "木", hint: "숲길이 끝나는 곳" },
+  { id: "fire", hanja: "火", hint: "타고 남은 것" },
+  { id: "earth", hanja: "土", hint: "찻집 단골이 되면" },
+  { id: "metal", hanja: "金", hint: "불 꺼진 밤의 금고" },
+  { id: "water", hanja: "水", hint: "거실, 창가" },
+];
+export const elementCount = (list = getItems()) => ELEMENTS.filter((e) => list.includes(e.id)).length;
+export const allElements = (list = getItems()) => elementCount(list) === ELEMENTS.length;
+
+// 숫자 세기 (이 기기) — 저주 태운 수, 차 주문 수 등
+export function bump(key) {
+  try {
+    const n = (Number(localStorage.getItem(key)) || 0) + 1;
+    localStorage.setItem(key, String(n));
+    return n;
+  } catch {
+    return 0;
+  }
+}
 
 // 🚨 전시실 털이 결과 → 다음에 찻집에 가면 다연이 한마디 ("success" | "caught")
 export function setHeistNews(v) {

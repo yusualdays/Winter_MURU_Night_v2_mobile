@@ -300,7 +300,7 @@ export default function GalleryPage() {
         </>
       )}
       renderModals={(openId, close, api) => [
-        sneak ? <HeistModals key="heist" openId={openId} close={close} heist={heist} api={api} /> : null,
+        sneak ? <HeistModals key="heist" openId={openId} close={close} heist={heist} api={api} onAnyOpen={() => sneakTalk && (setSneakTalk(false), setIntroDone(true))} /> : null,
         <HeistSignModal key={SIGN_ID} open={openId === SIGN_ID} onClose={close} thieves={thieves} />,
         <PixelModal key={GUIDE_ID} open={openId === GUIDE_ID} onClose={close} label="🖼️ 전시회" title="📜 전시 안내문" width={560}>
           <GuideContent guide={galleryData?.guide} onClose={close} onSeen={markGuideSeen} />

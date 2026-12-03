@@ -44,6 +44,8 @@ export const CLUES = [
   { id: "clue2", where: "음반 거치대 옆에 떨어진 LP 속지", rect: { x: 0.655, y: 0.8, w: 0.04, h: 0.03 }, near: { x: 0.69, y: 0.86 }, radius: 60 },
 ];
 const ORDER = ["첫 번째", "두 번째", "세 번째"];
+// 쪽지 뒷면에 적힌 다음 쪽지 힌트
+const NEXT_HINT = ["다음 쪽지는… 입구 옆 📜 안내문 뒤를 봐.", "다음 쪽지는… 🎧 음반 거치대 옆 바닥을 봐.", "세 장 다 모았다면, 오른쪽 🔒 진열장으로."];
 export const VAULT_ID = "vault";
 export const heistSpots = (found) => [
   ...CLUES.map((c, i) => ({ ...c, icon: found.includes(i) ? "📝" : "✨", title: found.includes(i) ? "쪽지 다시 보기" : "뭔가 붙어 있다…?" })),
@@ -159,6 +161,15 @@ export function HeistOverlay({ feet, dir, heist, dawnGlow }) {
         className="pointer-events-none absolute inset-0"
         style={{ zIndex: 2900, background: `rgba(5,4,10,${dark})`, maskImage: mask, WebkitMaskImage: mask, maskComposite: "intersect", WebkitMaskComposite: "source-in" }}
       />
+      {/* ✨ 아직 못 찾은 쪽지 — 어둠 속에서 희미하게 반짝여요 */}
+      {heist.playing &&
+        CLUES.map((c, i) =>
+          heist.found.includes(i) ? null : (
+            <span key={c.id} className="pointer-events-none absolute animate-pulse text-2xl" style={{ zIndex: 2903, left: `${(c.rect.x + c.rect.w / 2) * 100}%`, top: `${c.rect.y * 100}%`, transform: "translate(-50%,-50%)", opacity: 0.75, animationDelay: `${i * 0.6}s` }}>
+              ✨
+            </span>
+          )
+        )}
       {g && (
         <>
           {/* 경비원 손전등 (노란 불빛) */}
@@ -186,13 +197,16 @@ export function HeistHud({ heist }) {
   return (
     <div className={`safe-top pointer-events-none fixed left-1/2 top-3 z-40 -translate-x-1/2 border-4 border-[#2b1d1a] px-3 py-1 text-center font-bold shadow-[3px_3px_0_0_rgba(0,0,0,0.4)] ${late ? "animate-pulse bg-[#7c2d12] text-amber-50" : "bg-[#14101c]/90 text-amber-100"}`}>
       <div className="text-lg leading-tight">🌙 {clockOf(heist.left)} {late && "· 날이 밝아 와요!"}</div>
-      <div className="text-xs font-normal text-amber-100/80">📝 쪽지 {heist.found.length}/3 · 🔒 오른쪽 진열장 금고 · 👮 불빛 피하기 (벤치에 앉으면 숨어요)</div>
+      <div className="text-xs font-normal text-amber-100/80">📝 ✨반짝이는 쪽지 {heist.found.length}/3 · 🔒 오른쪽 진열장 금고 · 👮 불빛 피하기 (벤치에 앉으면 숨어요)</div>
     </div>
   );
 }
 
 // ---------------- 상세 창들 ----------------
-export function HeistModals({ openId, close, heist, api }) {
+export function HeistModals({ openId, close, heist, api, onAnyOpen }) {
+  useEffect(() => {
+    if (openId) onAnyOpen?.(); // 창이 열리면 혼잣말은 닫아요
+  }, [openId]); // eslint-disable-line react-hooks/exhaustive-deps
   const clueI = CLUES.findIndex((c) => c.id === openId);
   useEffect(() => {
     if (clueI >= 0) heist.findClue(clueI);
@@ -225,7 +239,8 @@ export function HeistModals({ openId, close, heist, api }) {
             <p className="text-sm">금고 비밀번호 {ORDER[i]} 숫자는</p>
             <p className="mt-1 text-5xl font-black">{CODE[i]}</p>
           </div>
-          <p className="mt-3 text-center text-sm text-amber-100/80">찾은 쪽지 {Math.max(heist.found.length, 1)}/3</p>
+          <p className="mt-3 text-center text-sm italic text-amber-200">뒷면: “{NEXT_HINT[i]}”</p>
+          <p className="mt-1 text-center text-sm text-amber-100/80">찾은 쪽지 {Math.max(heist.found.length, 1)}/3</p>
         </PixelModal>
       ))}
 

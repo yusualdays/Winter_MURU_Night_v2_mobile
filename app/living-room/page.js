@@ -32,6 +32,7 @@ import { findPath } from "../lib/pathfind";
 import { hasInvite } from "../lib/invite";
 import { db } from "../lib/firebase";
 import { getMyId, getLook } from "../lib/session";
+import ItemFound from "../components/ItemFound";
 import { DEFAULT_LOOK, normalizeLook } from "../lib/pixelCharacter";
 import {
   BACKGROUND_SRC,
@@ -1034,6 +1035,8 @@ export default function LivingRoom() {
 
       {/* 상세 창: 올해의 영화 / 올해의 책 (음식 설명 창은 DiningTable 안에 있어요) */}
       <MovieWall open={openId === "posters"} onClose={closeDetail} />
+      {/* 💧 水 — 창가 물방울 (☯️ 오행) */}
+      <ItemFound id={openId === "window" ? "water" : null} onClose={closeDetail} already="창가엔 이제 김 서린 자국만 남아 있어요." />
       <Bookshelf open={openId === "bookshelf"} onClose={closeDetail} />
       {/* 🎵 오디오 선반 → 소리 설정 (찻집 스피커와 같아요) */}
       <SpeakerModal open={openId === "speaker"} onClose={closeDetail}/>

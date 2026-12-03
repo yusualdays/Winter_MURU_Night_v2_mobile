@@ -10,7 +10,9 @@ import TeaHouseHud, { useTeaHouse } from "../components/TeaHouseHud";
 import TeaMenuBoard from "../components/TeaMenuBoard";
 import CurseRoom from "../components/CurseRoom";
 import PixelModal from "../components/PixelModal";
-import { ITEMS, useItems, giveItem, takeHeistNews } from "../lib/collect";
+import { useItems, takeHeistNews, allElements } from "../lib/collect";
+import ItemFound from "../components/ItemFound";
+import AtticRoom from "../components/AtticRoom";
 import TeaCraftModal from "../components/TeaCraft";
 import { CounterModal, SpeakerModal, BookmarkModal, ShowroomModal } from "../components/TeaRoomModals";
 import { TableItems, clearOrder } from "../components/TeaTable";
@@ -191,6 +193,8 @@ const ITEM_SPOTS = [
   { id: "item:flashlight", item: "flashlight", rect: { x: 0.672, y: 0.835, w: 0.035, h: 0.025 }, near: { x: 0.715, y: 0.86 }, radius: 55, icon: "✨", title: "구석에 뭐가…?" },
 ];
 
+const ATTIC_SPOT = { id: "attic", rect: { x: 0.556, y: 0.05, w: 0.046, h: 0.04 }, near: { x: 0.582, y: 0.315 }, radius: 70, icon: "🪜", title: "다락방으로 올라가기" };
+
 // 다연이 말하는 동안에는 카운터 버튼을 숨겨요 (말풍선을 가리지 않게)
 // 🛍️ 쇼핑(스마트스토어·공동구매)이 아직 준비 전이면 → 다구 쇼룸 선반 버튼을 숨겨요 (data.js shopOpen)
 const SHOP_OPEN = !!partyData.shopOpen;
@@ -232,7 +236,7 @@ function DebugOverlay() {
     <div className="pointer-events-none absolute inset-0" style={{ zIndex: 2600 }}>
       {BLOCKERS.map((b, i) => <div key={i} className="absolute border-2 border-red-600 bg-red-500/25" style={pct(b)} />)}
       <div className="absolute border-2 border-sky-400" style={pct(WINDOW_AREA)} />
-      {SPOTS.map((s) => (
+      {[...SPOTS, ...ITEM_SPOTS, ATTIC_SPOT].map((s) => (
         <div key={s.id}>
           <div className="absolute border-2 border-yellow-400 bg-yellow-300/30 text-[10px] font-black" style={pct(s.rect)}>{s.id}</div>
           <div className="absolute rounded-full border-2 border-yellow-400" style={{ left: s.near.x * MAP_W - (s.radius ?? 90), top: s.near.y * MAP_H - (s.radius ?? 90), width: (s.radius ?? 90) * 2, height: (s.radius ?? 90) * 2 }} />
@@ -514,7 +518,7 @@ export default function CafePage() {
       mapH={MAP_H}
       outside="#3b2a20"
       blockers={BLOCKERS}
-      spots={[...(talk ? SPOTS_DURING_TALK : SPOTS), ...(showWreaths ? [WREATH_SPOT] : []), ...ITEM_SPOTS.filter((sp) => !items.includes(sp.item))]}
+      spots={[...(talk ? SPOTS_DURING_TALK : SPOTS), ...(showWreaths ? [WREATH_SPOT] : []), ...ITEM_SPOTS.filter((sp) => !items.includes(sp.item)), ...(allElements(items) ? [ATTIC_SPOT] : [])]}
       exits={EXITS}
       spawns={SPAWNS}
       seats={ALL_SEATS}
@@ -557,7 +561,12 @@ export default function CafePage() {
         <BookmarkModal open={view === "bookshelf"} onClose={closeAll} nickname={nicknameRef.current} />
         <ShowroomModal open={view === "showroom"} onClose={closeAll} />
         <CurseRoom open={view === "curse"} onClose={closeAll} />
-        <ItemFound id={view?.startsWith?.("item:") ? view.slice(5) : null} items={items} onClose={closeAll} />
+        <ItemFound
+          id={view?.startsWith?.("item:") ? view.slice(5) : null}
+          onClose={closeAll}
+          extra={view === "item:ticket" || view === "item:flashlight" ? <p className="text-sm text-amber-200">{items.includes("ticket") && items.includes("flashlight") ? "🎫 + 🔦 … 전시가 없는 날, 불 꺼진 전시실에 몰래 들어가 볼 수 있을 것 같아요." : "어딘가에 짝이 되는 물건이 또 있을 것 같아요."}</p> : null}
+        />
+        <AtticRoom open={view === "attic"} onClose={closeAll} nickname={nicknameRef.current} />
         </>
         );
       }}
@@ -575,34 +584,25 @@ export default function CafePage() {
         boardAlert={notice.alert}
         wreaths={showWreaths ? wreaths : null}
       />
+      {allElements(items) && <AtticLadder />}
     </SimpleRoom>
   );
 }
 
-// 🎒 수집품을 찾았을 때 뜨는 창 (열리는 순간 가방에 넣어요)
-function ItemFound({ id, items, onClose }) {
-  const it = id && ITEMS[id];
-  const [got, setGot] = useState(null);
-  useEffect(() => {
-    if (it) {
-      giveItem(id);
-      setGot(id);
-    }
-  }, [id, it]);
-  const shown = ITEMS[got];
-  const both = items.includes("ticket") && items.includes("flashlight");
+// 🪜 다락방 사다리 — ☯️ 오행을 다 모은 사람에게만 보여요 (위쪽 문 오른쪽, 게시판 옆 천장 뚜껑에서 내려와요)
+const LADDER = { x: 0.566, y: 0.035, w: 0.026, h: 0.27 };
+function AtticLadder() {
   return (
-    <PixelModal open={!!it} onClose={onClose} label="🎒 숨은 물건" title={shown ? `${shown.icon} ${shown.name}을(를) 찾았어요!` : ""} width={420}>
-      {shown && (
-        <div className="flex flex-col items-center gap-3 text-center">
-          <div className="text-6xl">{shown.icon}</div>
-          <p className="leading-relaxed text-amber-50/90">{shown.desc}</p>
-          <p className="text-sm text-amber-200">
-            {both ? "🎫 + 🔦 … 전시가 없는 날, 불 꺼진 전시실에 몰래 들어가 볼 수 있을 것 같아요." : "어딘가에 짝이 되는 물건이 또 있을 것 같아요."}
-          </p>
-          <button onClick={onClose} className="border-4 border-[#2b1d1a] bg-[#f5e6c8] px-5 py-1.5 font-bold text-[#2b1d1a]">챙기기</button>
-        </div>
-      )}
-    </PixelModal>
+    <div className="pointer-events-none absolute" style={{ left: `${LADDER.x * 100}%`, top: `${LADDER.y * 100}%`, width: `${LADDER.w * 100}%`, height: `${LADDER.h * 100}%`, zIndex: 100 + Math.round((LADDER.y + LADDER.h) * MAP_H) }}>
+      <div className="absolute -top-3 left-1/2 h-5 w-[170%] -translate-x-1/2 border-4 border-[#2b1d1a] bg-[#120c08]" />
+      <div
+        className="absolute inset-0"
+        style={{
+          background: "linear-gradient(90deg, #8a5a36 0 16%, transparent 16% 84%, #8a5a36 84%), repeating-linear-gradient(180deg, transparent 0 22px, #a8754a 22px 32px)",
+          outline: "3px solid #2b1d1a",
+        }}
+      />
+      <span className="absolute -top-10 left-1/2 -translate-x-1/2 animate-pulse text-3xl">✨</span>
+    </div>
   );
 }

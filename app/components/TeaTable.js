@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ref, set, update, remove, onDisconnect } from "firebase/database";
 import { db } from "../lib/firebase";
 import { CRAFT_PENDING_KEY, CRAFT_EVENT, CRAFT_INFO } from "./TeaCraft";
+import { bump, hasItem } from "../lib/collect";
 import { CraftImg } from "./CraftImg";
 
 // 🍵 찻집 테이블 주문 (자리에 앉으면 아래쪽 미니 주문 바)
@@ -267,6 +268,11 @@ export function OrderBar({ seat, order, api, extra = null }) {
   const orderTea = () => {
     save({ tea: { at: Date.now() } });
     api.playAction("pouring");
+    // 🏺 土: 차를 세 번 주문하면 다연이 깨진 찻사발 조각을 몰래 건네줘요 (☯️ 오행)
+    if (bump("teaOrderCount") >= 3 && !hasItem("earth")) {
+      setTimeout(() => api.showToast("다연: 저… 이거, 깨진 사발인데 버리기 아까워서요.", "🏺"), 2200);
+      setTimeout(() => api.openDetail("item:earth"), 4200);
+    }
   };
   const drink = () => api.playAction("drinking");
   const orderSweets = () => save({ sweets: { left: SWEETS, at: Date.now() } });

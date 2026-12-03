@@ -9,6 +9,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { setTempMute } from '../lib/sound';
+import { hasItem } from '../lib/collect';
+import ItemFound from './ItemFound';
 
 const MAX = 200;
 const AFTER = [
@@ -69,6 +71,8 @@ export default function CurseRoom({ open, onClose }) {
   const [phase, setPhase] = useState('write'); // write → burning → done
   const [count, setCount] = useState(0);
   const [after, setAfter] = useState(AFTER[0]);
+  const [ember, setEmber] = useState(false); // 🔥 火: 세 장째 태우면 화로 속에 불씨가 남아요
+  const [fireOpen, setFireOpen] = useState(false);
   const ph = useMemo(() => PLACEHOLDERS[Math.floor(Math.random() * PLACEHOLDERS.length)], [open]);
 
   useEffect(() => setMounted(true), []);
@@ -97,6 +101,7 @@ export default function CurseRoom({ open, onClose }) {
         localStorage.setItem('curseBurned', String(c));
       } catch {}
       setCount(c);
+      setEmber(c >= 3 && !hasItem('fire'));
       setPhase('done');
     }, 1900);
   };
@@ -104,6 +109,7 @@ export default function CurseRoom({ open, onClose }) {
   if (!mounted) return null;
 
   return createPortal(
+    <>
     <AnimatePresence>
       {open && (
         <motion.div
@@ -164,6 +170,16 @@ export default function CurseRoom({ open, onClose }) {
                     <div className="text-4xl">💨</div>
                     <p className="text-lg">{after}</p>
                     <p className="text-xs text-[#a7826a]">이 기기에서 지금까지 태운 저주 {count}장</p>
+                    {ember && (
+                      <motion.button
+                        onClick={() => (setEmber(false), setFireOpen(true))}
+                        className="mt-2 border-4 border-[#2b1d1a] bg-[#3a1a12] px-3 py-1.5 text-sm text-amber-200"
+                        animate={{ boxShadow: ['0 0 0 rgba(255,120,40,0)', '0 0 18px rgba(255,120,40,.8)', '0 0 0 rgba(255,120,40,0)'] }}
+                        transition={{ duration: 1.6, repeat: Infinity }}
+                      >
+                        …화로 속에 아직 뭔가 빛나요 🔥
+                      </motion.button>
+                    )}
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -205,7 +221,9 @@ export default function CurseRoom({ open, onClose }) {
           </div>
         </motion.div>
       )}
-    </AnimatePresence>,
+    </AnimatePresence>
+    <ItemFound id={fireOpen ? 'fire' : null} onClose={() => setFireOpen(false)} />
+    </>,
     document.body
   );
 }
