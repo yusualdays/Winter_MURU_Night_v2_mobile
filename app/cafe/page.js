@@ -188,9 +188,9 @@ const HEIST_LINES = {
 };
 
 // 🎒 숨은 수집품 — 가까이 가야만 작게 반짝여요 · 한 번 주우면 사라져요 (lib/collect.js)
-//  🗝️ 미술관 열쇠: 다구 선반 아래 그릇 속 · 🔦 손전등: 단체석(다인용 책상) 오른쪽 구석
+//  🗝️ 미술관 열쇠: 단체석 한가운데 분재 화분 속 (예전 그릇 자리는 무해림 통로와 겹쳐서 옮김) · 🔦 손전등: 단체석(다인용 책상) 오른쪽 구석
 const ITEM_SPOTS = [
-  { id: "item:galleryKey", item: "galleryKey", rect: { x: 0.883, y: 0.683, w: 0.036, h: 0.028 }, near: { x: 0.87, y: 0.785 }, radius: 60, icon: "✨", title: "그릇 속에 뭐가…?" },
+  { id: "item:galleryKey", item: "galleryKey", rect: { x: 0.485, y: 0.772, w: 0.036, h: 0.028 }, near: { x: 0.5, y: 0.685 }, radius: 60, icon: "✨", title: "화분 흙 속에 뭐가…?" },
   { id: "item:flashlight", item: "flashlight", rect: { x: 0.672, y: 0.835, w: 0.035, h: 0.025 }, near: { x: 0.715, y: 0.86 }, radius: 55, icon: "✨", title: "구석에 뭐가…?" },
 ];
 
@@ -215,7 +215,7 @@ const WREATH_SPOT = { id: "wreath", rect: { x: 0.735, y: 0.755, w: 0.14, h: 0.03
 const EXITS = [
   { id: "up", to: "livingRoom", zone: { x: PASSAGE.x + 0.015, y: PASSAGE.top, w: PASSAGE.w - 0.03, h: 0.05 }, label: "⬆ 🛋️ 거실" },
   // 🖼️ 전시실: 카운터(오른쪽)와 다구 선반 사이 길 → 오른쪽 끝에 닿으면 넘어가요
-  { id: "exGap", to: "exhibitionRoom", zone: { x: 0.955, y: 0.49, w: 0.045, h: 0.08 }, label: "🖼️ 전시실 ➜" },
+  { id: "exGap", to: "exhibitionRoom", zone: { x: 0.9, y: 0.46, w: 0.1, h: 0.13 }, label: "🖼️ 전시실 ➜" }, // 휴대폰에서도 조금만 다가가면 넘어가도록 넓게
   // 🌳 오른쪽 아래 통로 → 무해림 숲길 (휴대폰에서도 조금만 다가가면 넘어가도록 넓게)
   { id: "exForest", to: "forest", zone: { x: 0.885, y: 0.8, w: 0.115, h: 0.2 }, label: "🌳 무해림 ➜" },
 ];
