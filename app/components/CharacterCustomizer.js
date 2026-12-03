@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import PixelCharacter from './PixelCharacter';
+import { useItems } from '../lib/collect';
 import {
   HAIR_STYLES,
   HAIR_COLORS,
@@ -53,6 +54,7 @@ function Swatch({ selected, onClick, color, label }) {
 
 // 캐릭터 꾸미기: 왼쪽 실시간 미리보기 + 오른쪽 선택 창
 export default function CharacterCustomizer({ look, onChange }) {
+  const items = useItems(); // 🦹 숨은 의상 해금 여부
   const [dirIndex, setDirIndex] = useState(0);
   const [cheerPreview, setCheerPreview] = useState(false);
   const [compact, setCompact] = useState(false); // 휴대폰: 미리보기를 작게 해서 위에 붙여 둬요 (스크롤해도 내 모습이 보이게)
@@ -160,7 +162,7 @@ export default function CharacterCustomizer({ look, onChange }) {
         <section>
           <h3 className="mb-2 text-sm font-bold text-amber-200">옷 스타일</h3>
           <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
-            {OUTFITS.map((o) => (
+            {OUTFITS.filter((o) => !o.secret || items.includes(o.secret) || look.outfit === o.id).map((o) => (
               <OptionCard
                 key={o.id}
                 label={o.name}

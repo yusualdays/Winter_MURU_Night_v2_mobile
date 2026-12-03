@@ -156,6 +156,16 @@ export const OUTFITS = [
     shade: '#871a22',
     accent: '#fbf7f2',
   },
+  // 🦹 도둑 줄무늬 티 — 숨은 의상: 불 꺼진 전시실 금고를 털면 열려요 (secret: 꾸미기 목록엔 해금 뒤에만)
+  {
+    id: 'thief',
+    name: '도둑 줄무늬',
+    kind: 'stripe',
+    base: '#1f1d24',
+    shade: '#121016',
+    accent: '#f3efe6',
+    secret: 'thiefSuit',
+  },
 ];
 
 export const DEFAULT_LOOK = {
@@ -401,6 +411,9 @@ function drawOutfitDetails(p, view, pose, outfit) {
       if (view === 'side') {
         rect(5, 11, 6, 13, outfit.shade);
       }
+      break;
+    case 'stripe': // 🦹 가로 줄무늬
+      for (let y = 12; y <= 17; y += 2) for (let x = 2; x <= 13; x++) paint(x, y, outfit.accent);
       break;
     case 'furcoat': // 하얀 털 장식
       for (let x = L; x <= R; x++) {

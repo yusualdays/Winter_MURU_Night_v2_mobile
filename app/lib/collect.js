@@ -10,7 +10,27 @@ const subs = new Set();
 export const ITEMS = {
   ticket: { icon: "🎫", name: "전시티켓", desc: "다구 선반 아래 그릇 속에 숨어 있던 전시실 입장권. 날짜 칸이 비어 있어요." },
   flashlight: { icon: "🔦", name: "손전등", desc: "단체석 구석에 굴러다니던 작은 손전등. 아직 불이 잘 들어와요." },
+  // ☯️ 오행 조각 (목·화·토·금·수) — 다섯 개를 다 모으면 …
+  metal: { icon: "🪙", name: "金 · 금", desc: "불 꺼진 전시실 금고(金庫) 속에 있던 금빛 조각. 오행 중 하나예요." },
+  // 🦹 숨은 의상 (꾸미기에서 입을 수 있어요)
+  thiefSuit: { icon: "🦹", name: "도둑 줄무늬 티", desc: "캐릭터 꾸미기에 '도둑 줄무늬'가 생겼어요." },
 };
+
+// 🚨 전시실 털이 결과 → 다음에 찻집에 가면 다연이 한마디 ("success" | "caught")
+export function setHeistNews(v) {
+  try {
+    localStorage.setItem("heistNews", v);
+  } catch {}
+}
+export function takeHeistNews() {
+  try {
+    const v = localStorage.getItem("heistNews");
+    localStorage.removeItem("heistNews");
+    return v;
+  } catch {
+    return null;
+  }
+}
 
 export function getItems() {
   try {

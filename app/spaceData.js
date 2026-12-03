@@ -10,6 +10,13 @@ export const cafeData = {
 };
 
 export const galleryData = {
+  // 🦹 불 꺼진 전시실 털이 (전시 기간 밖 + 🎫 전시티켓 + 🔦 손전등)
+  //  code: 금고 비밀번호 (숫자 3개) — 쪽지 3장에 한 자리씩 적혀 있어요
+  //  artwork: 금고 속 미공개 작품 (성공하면 보여 줘요 · image는 public/gallery 폴더에 넣고 "/gallery/파일이름.jpg")
+  heist: {
+    code: "725",
+    artwork: { title: "제목 없음 (미공개)", image: "", description: "주인장이 아무에게도 보여 주지 않고 금고에 넣어 둔 작품." },
+  },
   title: "《전시 준비중》",
   intro: "호스트가 고른 올해의 장면들이에요. 작품 가까이 가서 살펴보세요.",
   // 작품 (앞의 4개는 벽 액자에, 5·6번째는 유리 진열장에 — 최대 6개)

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import SimpleRoom from "../components/SimpleRoom";
 import { isSneaking, schedulesReady } from "../lib/rooms";
 import SneakIntro from "../components/SneakIntro";
+import { useHeist, HeistOverlay, HeistHud, HeistModals, heistSpots, useThieves, signSpot, HeistSign, HeistSignModal, SIGN_ID } from "../components/GalleryHeist";
 import PixelModal from "../components/PixelModal";
 import { galleryData } from "../spaceData";
 import GalleryGuestbook, { useGuestbook } from "../components/GalleryGuestbook";
@@ -196,6 +197,13 @@ function GalleryScene({ playing, light, guideAlert, onOpenGuide }) {
   );
 }
 
+// 🦹 hud에서 받은 내 발 위치·앉음 여부를 털이 게임에 넘겨줘요 (벤치에 앉아 있으면 숨은 걸로)
+function SneakRefs({ api, feetRef, hiddenRef }) {
+  feetRef.current = api.feet;
+  hiddenRef.current = !!api.mySeat;
+  return null;
+}
+
 // 🔦 손전등: 지도 전체를 어둡게 덮고, 내 발 근처(보는 쪽으로 조금 앞)만 동그랗게 밝혀요
 const LIGHT_R = 230; // 불빛 반지름 (맵 px)
 function Flashlight({ feet, dir }) {
@@ -238,6 +246,16 @@ export default function GalleryPage() {
   // 🔦 전시 기간이 아닌데 전시티켓 + 손전등으로 몰래 들어왔으면 → 불 다 꺼지고 내 근처만 손전등 불빛
   const [sneak, setSneak] = useState(false);
   const [sneakTalk, setSneakTalk] = useState(false); // 들어오자마자 내 캐릭터 혼잣말
+  const [introDone, setIntroDone] = useState(false);
+  // 🦹 털이 게임 (경비원 · 쪽지 · 금고 · 동트기 전)
+  const feetRef = useRef(null);
+  const hiddenRef = useRef(false);
+  const heist = useHeist({ active: sneak, started: introDone, feetRef, hiddenRef });
+  const thieves = useThieves(); // 🚨 다음 날 도난 사건 팻말
+  const showSign = !sneak && thieves.length > 0;
+  const roomSpots = sneak
+    ? [...SPOTS.filter((sp) => sp.id !== placed[5]?.art.id), ...(heist.done ? [] : heistSpots(heist.found)), ...(heist.done ? [heistSpots([])[3]] : [])]
+    : [...SPOTS, ...(showSign ? [signSpot] : [])];
   useEffect(() => {
     let nick = "";
     try {
@@ -261,12 +279,12 @@ export default function GalleryPage() {
       roomName="🖼️ 전시회"
       welcome={sneak ? "전시 기간이 아니라 불이 다 꺼져 있어요. 손전등 불빛 닿는 곳만 보여요 · 왼쪽 문 = ☕ 찻집" : `${galleryData?.intro ?? ""} · 왼쪽 문 = ☕ 찻집`}
       welcomeTitle={sneak ? "🔦 쉿… 아무도 없는 전시실" : undefined}
-      mapOverlay={sneak ? (api) => <Flashlight feet={api.feet} dir={api.dir} /> : undefined}
+      mapOverlay={sneak ? (api) => <HeistOverlay feet={api.feet} dir={api.dir} heist={heist} dawnGlow={heist.playing ? Math.max(0, 1 - heist.left / 40) : 0} /> : undefined}
       mapW={MAP_W}
       mapH={MAP_H}
       outside="#4a4038"
       blockers={BLOCKERS}
-      spots={SPOTS}
+      spots={roomSpots}
       exits={EXITS}
       spawns={SPAWNS}
       seats={SEATS}
@@ -275,11 +293,15 @@ export default function GalleryPage() {
       }}
       hud={(api) => (
         <>
-          {sneakTalk && <SneakIntro nickname={api.nickname} onDone={() => setSneakTalk(false)} />}
+          {sneak && <SneakRefs api={api} feetRef={feetRef} hiddenRef={hiddenRef} />}
+          {sneak && <HeistHud heist={heist} />}
+          {sneakTalk && <SneakIntro nickname={api.nickname} onDone={() => (setSneakTalk(false), setIntroDone(true))} />}
           <GalleryHud api={api} guestbookCount={guestbook.length} onOpenGuestbook={() => api.openDetail(GUESTBOOK_ID)} light={light} onLight={changeLight} />
         </>
       )}
       renderModals={(openId, close, api) => [
+        sneak ? <HeistModals key="heist" openId={openId} close={close} heist={heist} api={api} /> : null,
+        <HeistSignModal key={SIGN_ID} open={openId === SIGN_ID} onClose={close} thieves={thieves} />,
         <PixelModal key={GUIDE_ID} open={openId === GUIDE_ID} onClose={close} label="🖼️ 전시회" title="📜 전시 안내문" width={560}>
           <GuideContent guide={galleryData?.guide} onClose={close} onSeen={markGuideSeen} />
         </PixelModal>,
@@ -312,6 +334,7 @@ export default function GalleryPage() {
       ]}
     >
       <GalleryScene playing={playing} light={light} guideAlert={guideAlert} onOpenGuide={openGuide} />
+      {showSign && <HeistSign />}
     </SimpleRoom>
   );
 }

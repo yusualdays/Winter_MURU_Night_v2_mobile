@@ -10,7 +10,7 @@ import TeaHouseHud, { useTeaHouse } from "../components/TeaHouseHud";
 import TeaMenuBoard from "../components/TeaMenuBoard";
 import CurseRoom from "../components/CurseRoom";
 import PixelModal from "../components/PixelModal";
-import { ITEMS, useItems, giveItem } from "../lib/collect";
+import { ITEMS, useItems, giveItem, takeHeistNews } from "../lib/collect";
 import TeaCraftModal from "../components/TeaCraft";
 import { CounterModal, SpeakerModal, BookmarkModal, ShowroomModal } from "../components/TeaRoomModals";
 import { TableItems, clearOrder } from "../components/TeaTable";
@@ -177,6 +177,12 @@ const ALL_SPOTS = [
   { id: "curse", rect: { x: 0.01, y: 0.615, w: 0.05, h: 0.03 }, near: { x: 0.05, y: 0.625 }, radius: 55, icon: "🕯️", title: "…?" },
   { id: "showroom", rect: { x: TEAWARE_SHELF.x, y: TEAWARE_SHELF.y - 0.04, w: TEAWARE_SHELF.w, h: 0.04 }, near: { x: 0.76, y: 0.68 }, radius: 120, icon: "🫖", title: "다구 쇼룸 / 스마트스토어 구경하기" },
 ];
+
+// 🦹 전시실 털이 다음에 찻집에 오면 다연이 한마디
+const HEIST_LINES = {
+  success: "어젯밤 전시실에 누가 몰래 들어왔다던데… 설마 손님은 아니죠? 🤨",
+  caught: "손님, 어젯밤에 전시실 쪽에서 헐레벌떡 뛰어나오시던데… 혹시? 😏",
+};
 
 // 🎒 숨은 수집품 — 가까이 가야만 작게 반짝여요 · 한 번 주우면 사라져요 (lib/collect.js)
 //  🎫 전시티켓: 다구 선반 아래 그릇 속 · 🔦 손전등: 단체석(다인용 책상) 오른쪽 구석
@@ -476,7 +482,10 @@ export default function CafePage() {
       } catch {}
       // ❗는 "새 소식"이 있을 때 한 번만 — 띄우는 순간 "봤음"으로 기억해서, 다른 방에 갔다 와도 다시 안 떠요
       //   (안내를 다시 듣고 싶으면 카운터 [💬 말걸기])
-      if (!visited) {
+      const heistNews = takeHeistNews(); // 🦹 어젯밤 전시실 털이 결과
+      if (visited && heistNews) {
+        later(() => say(HEIST_LINES[heistNews] ?? HEIST_LINES.success, 7000), 700);
+      } else if (!visited) {
         setAlertKind("guide");
         setNpcAlert(true);
         try {
