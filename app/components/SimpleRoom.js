@@ -10,6 +10,7 @@ import { db } from "../lib/firebase";
 import { getMyId, getLook } from "../lib/session";
 import { DEFAULT_LOOK, normalizeLook } from "../lib/pixelCharacter";
 import { schedulesReady, schedulesLoaded, useRoomSchedules, LOCKABLE_ROOMS } from "../lib/rooms";
+import { heistClosed } from "../lib/collect";
 import { ROOMS, rememberFrom, takeArrival, lastExitOf, inZone, isRoomOpen, getForceOpen, setForceOpen, scheduleText, getOwnerLocal, setOwnerLocal } from "../lib/rooms";
 import GreetToast from "./GreetToast";
 import { watchUser, isAdminUser, ADMIN_UID, logout } from "../lib/forestAuth";
@@ -643,7 +644,8 @@ export default function SimpleRoom({
       if (lockedNoticeRef.current !== exitId) {
         lockedNoticeRef.current = exitId;
         targetRef.current = null;
-        showToast(`현재 준비중입니다${scheduleText(exit.to) ? ` (${scheduleText(exit.to)} 오픈)` : ""}`, "🚧");
+        if (exit.to === "exhibitionRoom" && heistClosed()) showToast("도난 사건 조사 중이라 전시실이 폐쇄됐어요. 열쇠도 이제 안 맞아요…", "🚨");
+        else showToast(`현재 준비중입니다${scheduleText(exit.to) ? ` (${scheduleText(exit.to)} 오픈)` : ""}`, "🚧");
       }
       return;
     }
@@ -845,7 +847,7 @@ export default function SimpleRoom({
                   aria-label={`${ROOMS[ex.to]?.name ?? "다음 방"}(으)로 가기`}
                   className={`pointer-events-auto shrink-0 whitespace-nowrap border-4 border-[#2b1d1a] px-3 py-1 text-xl font-black shadow-[3px_3px_0_0_rgba(0,0,0,0.35)] active:translate-y-0.5 ${open ? "bg-[#f5e6c8] text-[#2b1d1a]" : "bg-[#fde68a] text-[#7c2d12]"}`}
                 >
-                  {open ? ex.label ?? ROOMS[ex.to]?.name : "🚧 준비중"}
+                  {open ? ex.label ?? ROOMS[ex.to]?.name : ex.to === "exhibitionRoom" && heistClosed() ? "🚨 폐쇄" : "🚧 준비중"}
                 </button>
                 {/* 팻말 기둥 */}
                 <span className="h-6 w-2.5 shrink-0 bg-[#6e4530]" />

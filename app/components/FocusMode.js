@@ -149,12 +149,8 @@ function startEngine() {
     for (let i = 0; i < n; i++) setTimeout(() => blip(fire, { freq: 1500 + Math.random() * 3000, ms: 8 + Math.random() * 25, vol: 0.4 + Math.random() * 0.6 }), i * (20 + Math.random() * 60));
   }, 60, 420);
 
-  // 🫖 찻물 끓는 소리: 쉬익 하는 김 + 보글보글
+  // 🫖 찻물 끓는 소리: 낮게 웅웅 + 보글보글 (지지직거리던 높은 "쉬익" 김 소리는 뺐어요)
   const kettle = mk("kettle");
-  const hiss = a.createGain();
-  hiss.gain.value = 0.25;
-  hiss.connect(kettle);
-  loop(a, pink, hiss, "bandpass", 5200, 1.2);
   const rumble = a.createGain();
   rumble.gain.value = 0.6;
   rumble.connect(kettle);

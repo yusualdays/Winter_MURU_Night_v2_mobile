@@ -80,7 +80,9 @@ export function giveItem(id) {
   return true;
 }
 // 🔦 몰래 들어가기 준비 완료?
-export const canSneak = () => hasItem("galleryKey") && hasItem("flashlight");
+// 🚨 금고까지 털고 나면(🪙 金) "도난 사건으로 폐쇄" → 다시는 몰래 못 들어가요 (전시 기간에는 평소처럼 들어갈 수 있어요)
+export const heistClosed = () => hasItem("galleryKey") && hasItem("flashlight") && hasItem("metal");
+export const canSneak = () => hasItem("galleryKey") && hasItem("flashlight") && !hasItem("metal");
 
 export function useItems() {
   const [list, setList] = useState([]);
