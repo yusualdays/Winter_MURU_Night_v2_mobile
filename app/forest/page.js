@@ -9,6 +9,7 @@ import { startBirds, stopBirds } from "../lib/birdsong";
 import { useSound, volumeControl } from "../lib/sound";
 import SimpleRoom from "../components/SimpleRoom";
 import ItemFound from "../components/ItemFound";
+import Sparkle from "../components/Sparkle";
 import { useItems } from "../lib/collect";
 import PixelModal from "../components/PixelModal";
 import { SettingsPanel } from "../components/TeaHouseHud";
@@ -181,7 +182,7 @@ function ForestScene({ mapW, trees, nearKey, isMine, benchBusy, benchX, onToStar
         <Sprout key={s.key} s={s} mine={s.nickname === myNick} />
       ))}
       {/* 🌱 씨앗 반짝 (숲길 맨 끝, 아직 안 주웠으면) */}
-      {seedHere && <span className="pointer-events-none absolute animate-pulse text-3xl" style={{ left: mapW - 480, top: TREE_Y + 40 }}>✨</span>}
+      {seedHere && <Sparkle left={mapW - 470} top={TREE_Y + 40} size={32} z={100 + TREE_Y + 60} />}
       <TrailEnd x={mapW - 260} groundY={TREE_Y + 4} count={trees.length + 1} onToStart={onToStart} />
       <ForestGrade />
     </div>

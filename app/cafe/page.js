@@ -12,6 +12,7 @@ import CurseRoom from "../components/CurseRoom";
 import PixelModal from "../components/PixelModal";
 import { useItems, takeHeistNews, allElements } from "../lib/collect";
 import ItemFound from "../components/ItemFound";
+import Sparkle from "../components/Sparkle";
 import AtticRoom from "../components/AtticRoom";
 import TeaCraftModal from "../components/TeaCraft";
 import { CounterModal, SpeakerModal, BookmarkModal, ShowroomModal } from "../components/TeaRoomModals";
@@ -585,6 +586,11 @@ export default function CafePage() {
         wreaths={showWreaths ? wreaths : null}
       />
       {allElements(items) && <AtticLadder />}
+      {/* ✨ 아직 못 찾은 숨은 물건 반짝이: 🎫 전시티켓 · 🔦 손전등 · 🔥 火(저주의 방 구석) */}
+      {ITEM_SPOTS.filter((sp) => !items.includes(sp.item)).map((sp, i) => (
+        <Sparkle key={sp.id} left={`${(sp.rect.x + sp.rect.w / 2) * 100}%`} top={`${(sp.rect.y + sp.rect.h / 2) * 100}%`} delay={i * 0.7} />
+      ))}
+      {!items.includes("fire") && <Sparkle left="3.5%" top="62.5%" delay={1.1} size={24} />}
     </SimpleRoom>
   );
 }

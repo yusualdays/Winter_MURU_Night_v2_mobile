@@ -33,6 +33,8 @@ import { hasInvite } from "../lib/invite";
 import { db } from "../lib/firebase";
 import { getMyId, getLook } from "../lib/session";
 import ItemFound from "../components/ItemFound";
+import Sparkle from "../components/Sparkle";
+import { useItems } from "../lib/collect";
 import { DEFAULT_LOOK, normalizeLook } from "../lib/pixelCharacter";
 import {
   BACKGROUND_SRC,
@@ -174,6 +176,7 @@ export default function LivingRoom() {
   const seatIdRef = useRef(null);
   const standPointRef = useRef(null); // 앉기 전에 섰던 자리 (일어나면 여기로)
   const othersRef = useRef({});
+  const livingItems = useItems(); // 🎒 찾은 숨은 물건 (반짝이 표시용)
   const interactRef = useRef(() => {}); // E키를 눌렀을 때 할 일 (매번 최신 상태로 바뀜)
 
   // ===== 말풍선 채팅 =====
@@ -945,6 +948,9 @@ export default function LivingRoom() {
               })}
             </>
           )}
+
+          {/* ✨ 💧 水 물방울 반짝이 (아직 못 찾았으면) */}
+          {!livingItems.includes("water") && <Sparkle left={(SPOTS.window.x + SPOTS.window.w / 2) * mapSize.w} top={(SPOTS.window.y + SPOTS.window.h / 2) * mapSize.h} size={30} z={5} />}
 
           {/* 아래쪽 가운데 문 표시 → ☕ 찻집 */}
           <div
