@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import SimpleRoom from "../components/SimpleRoom";
 import { isSneaking, schedulesReady } from "../lib/rooms";
+import SneakIntro from "../components/SneakIntro";
 import PixelModal from "../components/PixelModal";
 import { galleryData } from "../spaceData";
 import GalleryGuestbook, { useGuestbook } from "../components/GalleryGuestbook";
@@ -236,12 +237,17 @@ export default function GalleryPage() {
   }, []);
   // 🔦 전시 기간이 아닌데 전시티켓 + 손전등으로 몰래 들어왔으면 → 불 다 꺼지고 내 근처만 손전등 불빛
   const [sneak, setSneak] = useState(false);
+  const [sneakTalk, setSneakTalk] = useState(false); // 들어오자마자 내 캐릭터 혼잣말
   useEffect(() => {
     let nick = "";
     try {
       nick = localStorage.getItem("partyNickname") || "";
     } catch {}
-    schedulesReady().then(() => setSneak(isSneaking("exhibitionRoom", nick)));
+    schedulesReady().then(() => {
+      const on = isSneaking("exhibitionRoom", nick);
+      setSneak(on);
+      if (on) setTimeout(() => setSneakTalk(true), 1400); // 화면이 밝아진 뒤
+    });
   }, []);
   const changeLight = (l) => {
     setLight(l);
@@ -269,6 +275,7 @@ export default function GalleryPage() {
       }}
       hud={(api) => (
         <>
+          {sneakTalk && <SneakIntro nickname={api.nickname} onDone={() => setSneakTalk(false)} />}
           <GalleryHud api={api} guestbookCount={guestbook.length} onOpenGuestbook={() => api.openDetail(GUESTBOOK_ID)} light={light} onLight={changeLight} />
         </>
       )}
