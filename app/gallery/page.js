@@ -132,7 +132,17 @@ const PLACEHOLDER_COLORS = [
 function ArtImage({ art, index, big = false }) {
   const [failed, setFailed] = useState(false);
   if (art.image && !failed) {
-    return <img src={art.image} alt={art.title} onError={() => setFailed(true)} className="h-full w-full object-cover" style={{ imageRendering: "pixelated" }} draggable={false} />;
+    // 액자 안: 꽉 채우고 focus 부분을 보여 줘요 / 크게 볼 때(big): 사진 전체
+    return (
+      <img
+        src={art.image}
+        alt={art.title}
+        onError={() => setFailed(true)}
+        className={`h-full w-full ${big ? "object-contain" : "object-cover"}`}
+        style={{ objectPosition: big ? "center" : art.focus || "center", imageRendering: /\.(jpe?g|webp)$/i.test(art.image) ? "auto" : "pixelated" }}
+        draggable={false}
+      />
+    );
   }
   const [bg, fg] = PLACEHOLDER_COLORS[index % PLACEHOLDER_COLORS.length];
   return (
@@ -283,7 +293,7 @@ export default function GalleryPage() {
         </PixelModal>,
         ...placed.map((p, i) => (
           <PixelModal key={p.art.id} open={openId === p.art.id} onClose={close} label="🖼️ 전시회" title={p.art.title} width={560}>
-            <div className="mx-auto aspect-[4/3] w-full max-w-[460px] border-[6px] border-[#1a110e] bg-white p-2">
+            <div className="mx-auto aspect-[4/3] w-full max-w-[460px] border-[6px] border-[#1a110e] bg-[#1a110e] p-2">
               <ArtImage art={p.art} index={i} big />
             </div>
             <p className="mt-3 text-sm font-bold text-amber-200">

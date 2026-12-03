@@ -14,13 +14,20 @@ export const galleryData = {
   intro: "호스트가 고른 올해의 장면들이에요. 작품 가까이 가서 살펴보세요.",
   // 작품 (앞의 4개는 벽 액자에, 5·6번째는 유리 진열장에 — 최대 6개)
   //  image: public/gallery 폴더에 그림을 넣고 "/gallery/파일이름.png" 로 적어요 (비워 두면 배경 그림에 그려진 작품이 그대로 보여요)
+  //  focus: 액자 안에서 사진의 어느 부분을 보여 줄지 ("가로% 세로%", 비우면 가운데) — 크게 볼 때는 사진 전체가 보여요
   artworks: [
-    { id: "art1", title: "첫눈 오는 골목", artist: "호스트", year: "2026", image: "", description: "올해 첫눈이 내리던 날, 집 앞 골목에서." },
-    { id: "art2", title: "따뜻한 창가", artist: "호스트", year: "2026", image: "", description: "창가에 앉아 차를 마시던 오후." },
-    { id: "art3", title: "우리의 여름", artist: "호스트", year: "2026", image: "", description: "바다에 다녀온 날의 기억." },
-    { id: "art4", title: "밤의 산책", artist: "호스트", year: "2026", image: "", description: "가로등 아래를 천천히 걷던 밤." },
-    { id: "art5", title: "작은 화분", artist: "호스트", year: "2026", image: "", description: "책상 위에서 꿋꿋하게 자란 친구." },
-    { id: "art6", title: "기차 여행", artist: "호스트", year: "2026", image: "", description: "창밖 풍경이 그림 같던 하루." },
+    { id: "art1", title: "생애 첫 차회", artist: "무해림", year: "", image: "/gallery/tea.jpg", focus: "50% 62%",
+      description: "항상 맛있는 커피를 만들어 준 바리스타님께 차를 대접했던 날.\n카페가 한산한 시간에 차도구를 챙겨 가서 차를 우려 드렸어요.\n제 생애 첫 차회이기도 해요." },
+    { id: "art2", title: "순성 1 — 서울의 끝에서", artist: "무해림", year: "", image: "/gallery/inwang.jpg", focus: "",
+      description: "10년 서울살이의 끝에서, 문환과 한양도성을 따라 걸었어요.\n사진 속 바위산은 아마 인왕산일 거예요." },
+    { id: "art3", title: "증거 사진", artist: "무해림", year: "", image: "/gallery/flight.jpg", focus: "52% 50%",
+      description: "호주로 가는 비행기에서.\n워킹홀리데이를 하러 갔다가 한 달 살고 돌아왔어요.\n이건 말하자면… 증거 사진이에요." },
+    { id: "art4", title: "은둔 고수를 찾아서", artist: "무해림", year: "", image: "/gallery/road.jpg", focus: "50% 55%",
+      description: "군산에 내려와서는 지역에 숨어 있는 은둔 고수들을 찾아 열심히 다녔어요.\n이곳은 그러다 알게 된 마을방송국 서점 앞 풍경이에요.\n한국에 이렇게 멋진 곳이 있다는 걸 여태 몰랐어요." },
+    { id: "art5", title: "순성 2 — 성곽 위에서", artist: "무해림", year: "", image: "/gallery/wall.jpg", focus: "",
+      description: "같은 날, 한양도성 성곽 위에서." },
+    { id: "art6", title: "헤맨 만큼 내 땅", artist: "무해림", year: "", image: "/gallery/bird.jpg", focus: "58% 45%",
+      description: "친구네 집에 놀러 갔다가 나무새를 만들었어요.\n우리의 슬로건은 \"헤맨 만큼 내 땅\".\n저는 여전히 열심히 헤매는 중이에요." },
   ],
   // 📜 전시 안내문 (입구 옆 안내판) — 처음 온 손님에게 "!"가 떠요
   guide: {
