@@ -10,6 +10,7 @@ import EntranceScene from './components/EntranceScene';
 import LoadingScreen from './components/LoadingScreen';
 import PixelCharacter from './components/PixelCharacter';
 import { acceptInviteFromUrl } from './lib/invite';
+import { checkName, claimName, verifyName, verifyHost, PIN_LEN } from './lib/names';
 
 export default function EntranceGate() {
   const router = useRouter();
@@ -21,6 +22,11 @@ export default function EntranceGate() {
   // 🙋 다시 온 손님: 예전에 쓴 이름·모습이 있으면 [이대로 입장하기] 카드부터 (이름·모습은 이 기기 브라우저에 기억돼요)
   const [savedName, setSavedName] = useState('');
   const [welcomeOpen, setWelcomeOpen] = useState(false);
+  // 🪪 이름 지키기: { mode: "new"(비밀번호 정하기) | "verify"(내 이름 확인) | "host"(사장님 비밀번호), name }
+  const [pinStep, setPinStep] = useState(null);
+  const [pin, setPin] = useState('');
+  const [pinError, setPinError] = useState('');
+  const [busy, setBusy] = useState(false);
   // 🔑 코드가 붙은 링크(?invite=코드)로 오면 거실 입장 코드를 미리 기억해요 (찻집은 누구나)
   useEffect(() => {
     acceptInviteFromUrl();
@@ -53,17 +59,68 @@ export default function EntranceGate() {
       if (e.key !== 'Escape') return;
       setIsModalOpen(false);
       setWelcomeOpen(false);
+      setPinStep(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // 기억해 둔 이름·모습 그대로 바로 입장
-  const enterAsSaved = () => {
-    saveLook(look);
+  // 찻집으로 들어가기 (이름 확인이 끝난 뒤)
+  const go = (name) => {
+    try {
+      localStorage.setItem('partyNickname', name);
+    } catch {}
+    saveLook(look); // 거실에 들어가면 Firebase 접속자 정보에도 함께 저장돼요
+    setPinStep(null);
     setWelcomeOpen(false);
-    setEntering(true);
+    setIsModalOpen(false);
+    setEntering(true); // 찻집이 열릴 때까지 로딩 화면
     router.push('/cafe');
+  };
+
+  // 🪪 이 이름을 써도 되는지 확인 → 바로 입장 / 비밀번호 창
+  const tryEnter = async (name) => {
+    if (busy) return;
+    setBusy(true);
+    const status = await checkName(name);
+    setBusy(false);
+    if (status === 'ok') return go(name);
+    setPin('');
+    setPinError('');
+    setPinStep({ mode: status, name });
+  };
+
+  const submitPin = async (e) => {
+    e.preventDefault();
+    if (!pinStep || busy) return;
+    const { mode, name } = pinStep;
+    const p = pin.trim();
+    if (mode !== 'host' && !new RegExp(`^\\d{${PIN_LEN}}$`).test(p)) return setPinError(`숫자 ${PIN_LEN}자리를 넣어 주세요.`);
+    if (!p) return setPinError('비밀번호를 넣어 주세요.');
+    setBusy(true);
+    let ok = false;
+    if (mode === 'new') {
+      const r = await claimName(name, p);
+      if (r === 'taken') {
+        setBusy(false);
+        setPin('');
+        setPinStep({ mode: 'verify', name });
+        return setPinError('방금 다른 분이 이 이름을 먼저 정했어요. 내 이름이면 비밀번호를 넣어 주세요.');
+      }
+      ok = true; // 저장에 실패해도(인터넷·규칙 문제) 입장은 막지 않아요
+    } else if (mode === 'verify') ok = await verifyName(name, p);
+    else ok = await verifyHost(name, p);
+    setBusy(false);
+    if (ok) return go(name);
+    setPin('');
+    setPinError('비밀번호가 맞지 않아요.');
+  };
+
+  // 다른 이름 쓰기 → 이름·모습 고르기 창으로
+  const pickOtherName = () => {
+    setPinStep(null);
+    setWelcomeOpen(false);
+    setIsModalOpen(true);
   };
 
   const handleSubmit = (e) => {
@@ -72,12 +129,7 @@ export default function EntranceGate() {
     if (!name) return setError('닉네임을 입력해 주세요.');
     if (name.length > 12)
       return setError('닉네임은 12자 이내로 입력해 주세요.');
-    try {
-      localStorage.setItem('partyNickname', name);
-    } catch {}
-    saveLook(look); // 거실에 들어가면 Firebase 접속자 정보에도 함께 저장돼요
-    setEntering(true); // 거실이 열릴 때까지 로딩 화면
-    router.push('/cafe');
+    tryEnter(name);
   };
 
   return (
@@ -111,7 +163,8 @@ export default function EntranceGate() {
             </p>
             <button
               type="button"
-              onClick={enterAsSaved}
+              onClick={() => tryEnter(savedName)}
+              disabled={busy}
               className="mb-2 w-full border-4 border-[#2b1d1a] bg-amber-400 py-2.5 text-base font-bold shadow-[3px_3px_0_0_rgba(0,0,0,0.35)] active:translate-y-0.5 active:shadow-none"
             >
               🍵 이대로 입장하기
@@ -175,7 +228,8 @@ export default function EntranceGate() {
               </button>
               <button
                 type="submit"
-                className="flex-[2] rounded-lg bg-amber-400 py-3.5 font-bold text-slate-900 transition hover:bg-amber-300"
+                disabled={busy}
+                className="flex-[2] rounded-lg bg-amber-400 disabled:opacity-60 py-3.5 font-bold text-slate-900 transition hover:bg-amber-300"
               >
                 이 모습으로 입장하기
               </button>
@@ -183,6 +237,70 @@ export default function EntranceGate() {
           </form>
         </div>
       )}
+      {/* 🪪 이름 지키기: 비밀번호 정하기 · 내 이름 확인 · 호스트 확인 */}
+      {pinStep && (
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm" onClick={() => setPinStep(null)}>
+          <form
+            onSubmit={submitPin}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xs border-4 border-[#2b1d1a] bg-[#f5e6c8] px-5 pb-5 pt-4 text-[#2b1d1a] shadow-[6px_6px_0_0_rgba(0,0,0,0.45)]"
+            style={{ fontFamily: 'Galmuri11, sans-serif' }}
+          >
+            {pinStep.mode === 'new' && (
+              <>
+                <p className="mb-1 text-lg font-bold">🪪 이름 지키기</p>
+                <p className="mb-3 break-keep text-sm leading-relaxed">
+                  <b>{pinStep.name}</b> 이름을 다른 사람이 쓰지 못하게 비밀번호 숫자 {PIN_LEN}자리를 정해 주세요.
+                  <br />
+                  <span className="text-xs text-[#5b3b2a]">다른 기기나 카톡·사파리에서 들어올 때 한 번 물어봐요. 잊지 않게 기억해 주세요!</span>
+                </p>
+              </>
+            )}
+            {pinStep.mode === 'verify' && (
+              <>
+                <p className="mb-1 text-lg font-bold">🔒 이미 쓰고 있는 이름이에요</p>
+                <p className="mb-3 break-keep text-sm leading-relaxed">
+                  <b>{pinStep.name}</b> 이름의 주인이면, 처음에 정한 비밀번호 {PIN_LEN}자리를 넣어 주세요.
+                </p>
+              </>
+            )}
+            {pinStep.mode === 'host' && (
+              <>
+                <p className="mb-1 text-lg font-bold">👑 호스트 이름이에요</p>
+                <p className="mb-3 break-keep text-sm leading-relaxed">
+                  <b>{pinStep.name}</b> 이름은 사장님만 쓸 수 있어요. 사장님 비밀번호를 넣어 주세요.
+                </p>
+              </>
+            )}
+            <input
+              type="password"
+              inputMode={pinStep.mode === 'host' ? 'text' : 'numeric'}
+              autoComplete="off"
+              autoFocus
+              maxLength={pinStep.mode === 'host' ? 20 : PIN_LEN}
+              value={pin}
+              onChange={(e) => {
+                setPin(pinStep.mode === 'host' ? e.target.value : e.target.value.replace(/\D/g, ''));
+                setPinError('');
+              }}
+              placeholder={pinStep.mode === 'host' ? '사장님 비밀번호' : '숫자 4자리'}
+              className="w-full border-4 border-[#2b1d1a] bg-white px-3 py-2.5 text-center text-xl tracking-[0.4em] outline-none focus:border-amber-500"
+            />
+            {pinError && <p className="mt-2 break-keep text-xs font-bold text-rose-700">{pinError}</p>}
+            <button
+              type="submit"
+              disabled={busy}
+              className="mt-3 w-full border-4 border-[#2b1d1a] bg-amber-400 py-2.5 text-base font-bold shadow-[3px_3px_0_0_rgba(0,0,0,0.35)] active:translate-y-0.5 active:shadow-none disabled:opacity-60"
+            >
+              {busy ? '확인하는 중…' : pinStep.mode === 'new' ? '🪪 이 이름으로 입장하기' : '🔑 확인'}
+            </button>
+            <button type="button" onClick={pickOtherName} className="mt-2 w-full border-4 border-[#2b1d1a] bg-white py-2 text-sm font-bold active:translate-y-0.5">
+              ✏️ 다른 이름 쓰기
+            </button>
+          </form>
+        </div>
+      )}
+
       {/* 거실로 넘어가는 동안 로딩 화면 */}
       {entering && <LoadingScreen kind="cafe" />}
     </main>
