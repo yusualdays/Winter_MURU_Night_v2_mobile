@@ -14,6 +14,7 @@ import { useItems, takeHeistNews, allElements } from "../lib/collect";
 import ItemFound from "../components/ItemFound";
 import Sparkle from "../components/Sparkle";
 import AtticRoom from "../components/AtticRoom";
+import { isBirthday, isBirthdayPerson, useBirthday, BirthdayDecor, BirthdayHud, CakeModal, MessageWall, CAKE_SPOT, CAKE_MENU, BDAY } from "../components/Birthday";
 import TeaCraftModal from "../components/TeaCraft";
 import { CounterModal, SpeakerModal, BookmarkModal, ShowroomModal } from "../components/TeaRoomModals";
 import { TableItems, clearOrder } from "../components/TeaTable";
@@ -488,7 +489,11 @@ export default function CafePage() {
       // ❗는 "새 소식"이 있을 때 한 번만 — 띄우는 순간 "봤음"으로 기억해서, 다른 방에 갔다 와도 다시 안 떠요
       //   (안내를 다시 듣고 싶으면 카운터 [💬 말걸기])
       const heistNews = takeHeistNews(); // 🦹 어젯밤 전시실 털이 결과
-      if (visited && heistNews) {
+      if (visited && isBirthday()) {
+        // 🎂 생일파티 날: 다연 축하 인사
+        const star = isBirthdayPerson(nicknameRef.current);
+        later(() => say(star ? "사장님, 생신 축하드려요! 🎂 오늘은 제가 다 준비했어요. 케이크 앞에서 초 부는 거 잊지 마세요!" : `오늘 ${BDAY.name} 사장님 생일이래요! 🎂 케이크 앞에서 축하 노래도 불러 주시고, 💌 축하 한마디 남겨 주세요.`, 8000), 700);
+      } else if (visited && heistNews) {
         later(() => say(HEIST_LINES[heistNews] ?? HEIST_LINES.success, 7000), 700);
       } else if (!visited) {
         setAlertKind("guide");
@@ -509,6 +514,9 @@ export default function CafePage() {
   );
 
   const items = useItems(); // 🎒 내가 찾은 수집품
+  const [bdayOn, setBdayOn] = useState(false); // 🎂 생일파티 모드 (spaceData birthdayData 날짜)
+  useEffect(() => setBdayOn(isBirthday()), []);
+  const bday = useBirthday(bdayOn);
   const notice = useNoticeAlert(); // 📌 게시판 새 공지 ❗
   return (
     <SimpleRoom
@@ -519,7 +527,7 @@ export default function CafePage() {
       mapH={MAP_H}
       outside="#3b2a20"
       blockers={BLOCKERS}
-      spots={[...(talk ? SPOTS_DURING_TALK : SPOTS), ...(showWreaths ? [WREATH_SPOT] : []), ...ITEM_SPOTS.filter((sp) => !items.includes(sp.item)), ...(allElements(items) ? [ATTIC_SPOT] : [])]}
+      spots={[...(talk ? SPOTS_DURING_TALK : SPOTS), ...(showWreaths ? [WREATH_SPOT] : []), ...ITEM_SPOTS.filter((sp) => !items.includes(sp.item)), ...(allElements(items) ? [ATTIC_SPOT] : []), ...(bdayOn ? [CAKE_SPOT] : [])]}
       exits={EXITS}
       spawns={SPAWNS}
       seats={ALL_SEATS}
@@ -528,6 +536,7 @@ export default function CafePage() {
         <>
           <TeaHouseHud tea={tea} api={api} />
           {showWreaths && <WreathToasts list={wreaths} api={api} />}
+          {bdayOn && <BirthdayHud bday={bday} api={api} onOpenMsgs={() => api.openDetail("bdayMsgs")} />}
         </>
       )}
       onEnter={handleEnter}
@@ -553,7 +562,7 @@ export default function CafePage() {
         />
         <TeaCraftModal open={view === "craft"} onClose={closeAll} />
         {/* 🍵 세로형 차림표 + 메뉴 투표·피드백 */}
-        <TeaMenuBoard open={view === "menu"} onClose={closeAll} items={cafeData.menu} menuStatus={tea.menuStatus} nickname={nicknameRef.current} />
+        <TeaMenuBoard open={view === "menu"} onClose={closeAll} items={bdayOn ? [CAKE_MENU, ...cafeData.menu] : cafeData.menu} menuStatus={tea.menuStatus} nickname={nicknameRef.current} />
 
         <SpeakerModal open={view === "speaker"} onClose={closeAll} />
         <BoardModal open={view === "board"} onClose={closeAll} api={api} />
@@ -567,6 +576,8 @@ export default function CafePage() {
           onClose={closeAll}
           extra={view === "item:galleryKey" || view === "item:flashlight" ? <p className="text-sm text-amber-200">{items.includes("galleryKey") && items.includes("flashlight") ? "🗝️ + 🔦 … 전시가 없는 날 밤, 이 열쇠로 불 꺼진 전시실 문을 몰래 열 수 있을 것 같아요." : "어딘가에 짝이 되는 물건이 또 있을 것 같아요."}</p> : null}
         />
+        {bdayOn && <CakeModal open={view === "bdayCake"} onClose={closeAll} bday={bday} api={api} />}
+        {bdayOn && <MessageWall open={view === "bdayMsgs"} onClose={closeAll} bday={bday} api={api} />}
         <AtticRoom open={view === "attic"} onClose={closeAll} nickname={nicknameRef.current} />
         </>
         );
@@ -586,6 +597,7 @@ export default function CafePage() {
         wreaths={showWreaths ? wreaths : null}
       />
       {allElements(items) && <AtticLadder />}
+      {bdayOn && <BirthdayDecor lit={!bday.blownAt} mapH={MAP_H} />}
       {/* ✨ 아직 못 찾은 숨은 물건 반짝이: 🗝️ 미술관 열쇠 · 🔦 손전등 · 🔥 火(저주의 방 구석) */}
       {ITEM_SPOTS.filter((sp) => !items.includes(sp.item)).map((sp, i) => (
         <Sparkle key={sp.id} left={`${(sp.rect.x + sp.rect.w / 2) * 100}%`} top={`${(sp.rect.y + sp.rect.h / 2) * 100}%`} delay={i * 0.7} />

@@ -7,6 +7,7 @@ import ChatBubble from './ChatBubble';
 import EatingFx from './EatingFx';
 import PixelCharacter from './PixelCharacter';
 import { CraftImg } from './CraftImg';
+import { isBirthdayPerson } from './Birthday';
 import { GRID_W, GRID_H } from '../lib/pixelCharacter';
 
 // 캐릭터 크기: 18x25 도트를 몇 배로 키울지 (예전 4 → 지금 7, 약 1.75배)
@@ -83,6 +84,13 @@ export default function Avatar({
         )}
 
         {/* 닉네임 (내 캐릭터는 노란 테두리) */}
+        {/* 👑 생일 주인공 (생일 당일만) */}
+        {isBirthdayPerson(nickname) && (
+          <div className="absolute -top-[86px] left-1/2 flex -translate-x-1/2 flex-col items-center" style={{ scale: 'var(--ui-boost, 1)', transformOrigin: '50% 100%' }}>
+            <span className="text-3xl leading-none drop-shadow-[0_0_6px_rgba(255,215,0,.9)]">👑</span>
+            <span className="mt-0.5 whitespace-nowrap border-2 border-[#2b1d1a] bg-pink-200 px-2 text-xs font-black text-[#9d174d]">🎂 오늘의 주인공</span>
+          </div>
+        )}
         {glow && <style>{`@keyframes name-glow{0%,100%{box-shadow:0 0 6px 1px rgba(255,214,110,.55)}50%{box-shadow:0 0 16px 4px rgba(255,226,140,.95)}}@keyframes name-shine{0%{background-position:-120% 0}60%,100%{background-position:220% 0}}`}</style>}
         <div
           className={`absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-3 py-1 text-sm font-bold shadow-lg ring-1 ${

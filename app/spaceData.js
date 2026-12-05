@@ -2,6 +2,13 @@
 
 import { partyData } from "./data";
 
+// 🎂 생일파티 모드 — date(YYYY-MM-DD) 하루 동안 찻집이 생일파티장이 돼요 (components/Birthday.js)
+//  name: 주인공 닉네임 (이 닉네임에 👑 왕관 · 초 불기 버튼)
+export const birthdayData = {
+  date: "2026-12-06",
+  name: "무해임",
+};
+
 export const cafeData = {
   // 차림표 메뉴는 data.js의 teaMenu에 있어요 (사장님 메뉴 상태·투표·피드백이 메뉴 id로 저장돼요)
   menu: partyData?.teaMenu?.items ?? [],
