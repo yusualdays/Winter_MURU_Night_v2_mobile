@@ -9,7 +9,7 @@
 //  - ☕ 다연 축하 대사 · 차림표에 🍰 생일 케이크 세트 (cafe/page.js)
 //  Firebase: teaHouse/birthday/{ singAt, singBy, blownAt, blownBy, msgs/{push} }
 import { useEffect, useRef, useState } from "react";
-import { ref, onValue, set, push, serverTimestamp } from "firebase/database";
+import { ref, onValue, set, push, update, serverTimestamp } from "firebase/database";
 import { db } from "../lib/firebase";
 import { birthdayData } from "../spaceData";
 import { sfxLevel } from "../lib/sound";
@@ -136,7 +136,7 @@ export function Confetti({ n = 90, ms = 5500, fireworks = false }) {
 }
 
 // ---------------- 🎈 찻집 장식 (지도 안) ----------------
-export const CAKE = { x: 0.6, y: 0.755 }; // 단체석 위 케이크 자리 (분재 오른쪽)
+export const CAKE = { x: 0.6, y: 0.835 }; // 단체석 상판 위 케이크 자리 (분재 오른쪽) — 케이크 밑면 기준
 export const CAKE_SPOT = { id: "bdayCake", rect: { x: 0.58, y: 0.74, w: 0.045, h: 0.04 }, near: { x: 0.62, y: 0.665 }, radius: 90, icon: "🎂", title: "생일 케이크" };
 export function BirthdayDecor({ lit, mapH }) {
   const flags = Array.from({ length: 26 });
@@ -150,8 +150,8 @@ export function BirthdayDecor({ lit, mapH }) {
         ))}
       </div>
       {/* 현수막 */}
-      <div className="pointer-events-none absolute left-1/2 top-[3.6%] -translate-x-1/2 whitespace-nowrap border-4 border-[#2b1d1a] bg-[#fff3d6] px-6 py-1.5 text-[34px] font-black tracking-wider text-[#c2410c] shadow-[4px_4px_0_0_rgba(0,0,0,0.35)]" style={{ zIndex: 61 }}>
-        🎉 HAPPY BIRTHDAY {BDAY.name ?? ""} 🎂
+      <div className="pointer-events-none absolute left-[31%] top-[3.6%] -translate-x-1/2 whitespace-nowrap border-4 border-[#2b1d1a] bg-[#fff3d6] px-6 py-1.5 text-[34px] font-black tracking-wider text-[#c2410c] shadow-[4px_4px_0_0_rgba(0,0,0,0.35)]" style={{ zIndex: 61 }}>
+        🎉 HAPPY BIRTHDAY 🎂
       </div>
       {/* 풍선 */}
       {[
@@ -167,7 +167,7 @@ export function BirthdayDecor({ lit, mapH }) {
         </span>
       ))}
       {/* 🎂 케이크 */}
-      <div className="pointer-events-none absolute -translate-x-1/2 -translate-y-full" style={{ left: `${CAKE.x * 100}%`, top: `${CAKE.y * 100}%`, zIndex: 100 + Math.round(0.885 * mapH) }}>
+      <div className="pointer-events-none absolute -translate-x-1/2 -translate-y-full" style={{ left: `${CAKE.x * 100}%`, top: `${CAKE.y * 100}%`, zIndex: 100 + mapH }}>
         <div className="relative flex flex-col items-center">
           <div className="mb-[-6px] flex gap-2">
             {[0, 1, 2].map((i) => (
@@ -233,6 +233,20 @@ export function BirthdayHud({ bday, api, onOpenMsgs }) {
       </button>
     </>
   );
+}
+
+// ---------------- 🍰 자리에 앉으면 케이크 한 조각 (teaHouse/orders/{자리}.cake → 모두에게 보여요, 일어나면 치워져요) ----------------
+export function BirthdaySlice({ api }) {
+  const seat = api.mySeat;
+  useEffect(() => {
+    if (!db || !seat?.id || !seat.place) return;
+    const t = setTimeout(() => {
+      update(ref(db, `teaHouse/orders/${seat.id}`), { by: api.nickname || "손님", cake: { at: Date.now() } }).catch(() => {});
+      api.showToast("다연이 생일 케이크 한 조각을 가져다줬어요 🍰", "🎂");
+    }, 900);
+    return () => clearTimeout(t);
+  }, [seat?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
 }
 
 // ---------------- 🎂 케이크 창 ----------------

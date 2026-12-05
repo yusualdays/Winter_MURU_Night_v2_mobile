@@ -57,6 +57,7 @@ function Spot({ cx, by, w, z = 0, children }) {
 }
 
 // 자리 모양에 따라 물건 자리 정하기 (side: 1 = 앉은 사람이 오른쪽, -1 = 왼쪽)
+const SIZE_CAKE = 30; // 🍰 생일 케이크 조각 크기
 function layoutFor(seat, o) {
   const hasTea = !!o.tea;
   const front = [o.sweets && "sweets", o.crafted && "crafted"].filter(Boolean);
@@ -72,12 +73,15 @@ function layoutFor(seat, o) {
     const by = hasTea ? 26 : 10;
     const xs = front.length === 2 ? [-11 * s, 17 * s] : [3 * s];
     front.forEach((k, i) => (L[k] = { cx: xs[i], by, w: wOf(k) }));
+    // 🍰 생일 케이크 한 조각 (생일 당일 앉으면 저절로)
+    if (o.cake) L.cake = front.length ? { cx: -12 * s, by: hasTea ? 8 : -8, w: SIZE_CAKE } : { cx: 3 * s, by, w: SIZE_CAKE };
     L.flip = s < 0; // 왼쪽 사람: 다관 주둥이가 왼쪽(찻잔 쪽)을 보게
   } else {
     // 단체석: 한 줄로 나란히 (다관 · 찻잔 · 접시 · 내가 만든 것)
     const row = [];
     if (hasTea) row.push(["pot", SIZE.pot], ["cup", SIZE.cup]);
     front.forEach((k) => row.push([k, wOf(k)]));
+    if (o.cake) row.push(["cake", SIZE_CAKE]); // 🍰 생일 케이크 한 조각
     const gap = 3;
     const total = row.reduce((t, [, w]) => t + w, 0) + gap * (row.length - 1);
     let x = -total / 2;
@@ -209,7 +213,7 @@ export function TableItems({ orders = {}, seats = [], mapW, mapH }) {
       `}</style>
       {seats.map((st) => {
         const o = orders[st.id];
-        if (!o || !st.place || (!o.tea && !o.sweets && !o.crafted)) return null;
+        if (!o || !st.place || (!o.tea && !o.sweets && !o.crafted && !o.cake)) return null;
         const L = layoutFor(st, o);
         return (
           <div key={st.id} className="pointer-events-none absolute" style={{ left: st.place.x * mapW, top: st.place.y * mapH, zIndex: 2000 }}>
@@ -217,6 +221,11 @@ export function TableItems({ orders = {}, seats = [], mapW, mapH }) {
             {L.cup && <Spot {...L.cup} z={2}><TeaCup at={o.tea.at} spot={L.cup} /></Spot>}
             {L.sweets && <Spot {...L.sweets} z={3}><SweetsPlate sweets={o.sweets} w={L.sweets.w} /></Spot>}
             {L.crafted && <Spot {...L.crafted} z={4}><CraftedDish crafted={o.crafted} /></Spot>}
+            {L.cake && (
+              <Spot {...L.cake} z={5}>
+                <span className="leading-none" style={{ fontSize: SIZE_CAKE, filter: "drop-shadow(1px 2px 0 rgba(0,0,0,.35))" }}>🍰</span>
+              </Spot>
+            )}
           </div>
         );
       })}

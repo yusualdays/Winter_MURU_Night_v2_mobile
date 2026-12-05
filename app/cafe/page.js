@@ -14,7 +14,7 @@ import { useItems, takeHeistNews, allElements } from "../lib/collect";
 import ItemFound from "../components/ItemFound";
 import Sparkle from "../components/Sparkle";
 import AtticRoom from "../components/AtticRoom";
-import { isBirthday, isBirthdayPerson, useBirthday, BirthdayDecor, BirthdayHud, CakeModal, MessageWall, CAKE_SPOT, CAKE_MENU, BDAY } from "../components/Birthday";
+import { isBirthday, isBirthdayPerson, useBirthday, BirthdayDecor, BirthdayHud, BirthdaySlice, CakeModal, MessageWall, CAKE_SPOT, CAKE_MENU, BDAY } from "../components/Birthday";
 import TeaCraftModal from "../components/TeaCraft";
 import { CounterModal, SpeakerModal, BookmarkModal, ShowroomModal } from "../components/TeaRoomModals";
 import { TableItems, clearOrder } from "../components/TeaTable";
@@ -537,6 +537,7 @@ export default function CafePage() {
           <TeaHouseHud tea={tea} api={api} />
           {showWreaths && <WreathToasts list={wreaths} api={api} />}
           {bdayOn && <BirthdayHud bday={bday} api={api} onOpenMsgs={() => api.openDetail("bdayMsgs")} />}
+          {bdayOn && <BirthdaySlice api={api} />}
         </>
       )}
       onEnter={handleEnter}
