@@ -39,7 +39,7 @@ const LIGHT_LAYERS = {
     }, // 가장자리 어둡게
     {
       background:
-        'radial-gradient(circle at 6% 70%, rgba(255, 190, 100, 0.25) 0%, transparent 18%)',
+        'radial-gradient(circle at 6% 76%, rgba(255, 190, 100, 0.25) 0%, transparent 18%)',
       mixBlendMode: 'screen',
       spot: true,
     }, // 트리 불빛

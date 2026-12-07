@@ -79,8 +79,8 @@ const CAMERA_ZOOM = 0.42;      // 카메라 모드 배율 (작을수록 방이 �
 const UI_BOOST = 1.6; 
 const WALL_EXT_SRC = "/wall-extension.png"; // 배경 그림 위에 이어 붙이는 벽 + 천장 몰딩 (포스터·책꽂이 위 여유 공간)
 const WALL_EXT_H = 256; // 위로 늘린 벽 높이 (맵 기준 px, 그림 64px × 4배)
-const FLOOR_EXT_SRC = "/floor-extension.png"; // 배경 그림 아래에 이어 붙이는 나무 바닥 (세로로 긴 휴대폰 화면의 빈 곳 채우기)
-const FLOOR_WALK = 0.24; // 🚶 배경 그림 아래로 넓힌 "걸을 수 있는 바닥" (그림 높이의 24%) — 들어오는 자리 · 넉넉한 길         // 카메라 모드에서 닉네임·버튼을 이만큼 키워서 읽기 쉽게
+const FLOOR_COLOR = "#f7c17e"; // 배경 그림 아래 빈 곳을 채우는 바닥색 (세로로 긴 휴대폰 화면) — 그림의 바닥색과 같아요
+const FLOOR_WALK = 0; // 🚶 배경 그림 아래로 더 넓힐 "걸을 수 있는 바닥" (그림 높이 비율) — 그림을 400x371로 늘려서 이제 0         // 카메라 모드에서 닉네임·버튼을 이만큼 키워서 읽기 쉽게
 
 // 충돌은 아바타의 "발밑" 부분으로만 판정 (위에서 내려다보는 시점이라 자연스러움)
 // (캐릭터 크기가 바뀌어도 항상 발밑 가운데에 오도록 자동 계산)
@@ -421,10 +421,10 @@ export default function LivingRoom() {
       mapRef.current = { w, h: H, rects };
       setHasBackground(withImage);
       setMapSize({ w, h, H });
-      // 들어오는 자리: 식탁·의자 아래 넓은 바닥 가운데 (SPAWN.x 사용)
+      // 들어오는 자리: 식탁·의자 아래 넓은 바닥 가운데 (mapConfig.js SPAWN)
       setPos({
         x: clamp(SPAWN.x * w - AVATAR_WIDTH / 2, 0, w - AVATAR_WIDTH),
-        y: clamp(h + (H - h) * 0.5 - AVATAR_HEIGHT, 0, H - AVATAR_HEIGHT),
+        y: clamp(SPAWN.y * H - AVATAR_HEIGHT, 0, H - AVATAR_HEIGHT),
       });
     };
 
@@ -803,7 +803,7 @@ export default function LivingRoom() {
       const cx = (pos.x + AVATAR_WIDTH / 2) * scale;
       const cy = (pos.y + AVATAR_HEIGHT * 0.6) * scale;
       camX = sw <= vp.w ? (vp.w - sw) / 2 : clamp(vp.w / 2 - cx, vp.w - sw, 0);
-      // 맵이 화면보다 짧으면 위에 붙이고, 아래 빈 곳은 바닥 그림을 이어 붙여 채워요 (아래 FLOOR_EXT_SRC)
+      // 맵이 화면보다 짧으면 위에 붙이고, 아래 빈 곳은 바닥 그림을 이어 붙여 채워요 (아래 FLOOR_COLOR)
       // 위로는 늘린 벽(WALL_EXT_H)까지 올라가서, 포스터·책꽂이 위에 여유가 생겨요
       const topRoom = WALL_EXT_H * scale;
       camY = clamp(vp.h * (portrait ? 0.4 : 0.45) - cy, Math.min(topRoom, vp.h - sh - bottomPad), topRoom);
@@ -845,7 +845,7 @@ export default function LivingRoom() {
             "--ui-boost": uiBoost, // 닉네임·말풍선 크기 배율 (휴대폰에서 키워요)
             imageRendering: "pixelated", // 픽셀아트를 흐리지 않고 또렷하게 확대
             background: hasBackground
-              ? `url(${BACKGROUND_SRC}) 0 0 / 100% ${mapSize.h}px no-repeat, url(${FLOOR_EXT_SRC}) 0 ${mapSize.h}px / 100% auto repeat-y`
+              ? `url(${BACKGROUND_SRC}) 0 0 / 100% ${mapSize.h}px no-repeat, ${FLOOR_COLOR}`
               : "repeating-linear-gradient(90deg, #6b4430 0 120px, #5e3b29 120px 240px)",
           }}
         >
@@ -873,7 +873,7 @@ export default function LivingRoom() {
                 top: mapSize.H,
                 width: mapSize.w,
                 height: mapSize.h * 1.2,
-                background: `url(${FLOOR_EXT_SRC}) 0 ${-(mapSize.H - mapSize.h)}px / 100% auto repeat-y`, // 위쪽(걷는 바닥) 무늬와 이어지게
+                background: FLOOR_COLOR, // 그림 바닥과 같은 색으로 이어지게
                 imageRendering: "pixelated",
               }}
             />
