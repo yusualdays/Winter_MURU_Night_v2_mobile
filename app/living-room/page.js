@@ -586,8 +586,9 @@ export default function LivingRoom() {
     for (const [id, p] of Object.entries(NEAR_POINTS)) {
       // 띠 범위(NEAR_ZONES)가 있으면 그 네모 안에 발이 있을 때만, 없으면 동그라미(NEAR_RADIUS) 안
       const z = NEAR_ZONES[id];
+      const inZoneRect = (r) => feetX >= r.x * mapSize.w && feetX <= (r.x + r.w) * mapSize.w && feetY >= r.y * mapSize.h && feetY <= (r.y + r.h) * mapSize.h;
       const dist = z
-        ? feetX >= z.x * mapSize.w && feetX <= (z.x + z.w) * mapSize.w && feetY >= z.y * mapSize.h && feetY <= (z.y + z.h) * mapSize.h
+        ? [].concat(z).some(inZoneRect)
           ? 0
           : Infinity
         : Math.hypot(feetX - p.x * mapSize.w, feetY - p.y * mapSize.h);
@@ -927,9 +928,9 @@ export default function LivingRoom() {
                   </div>
                 );
               })}
-              {Object.entries(NEAR_ZONES).map(([name, z]) => (
+              {Object.entries(NEAR_ZONES).flatMap(([name, z]) => [].concat(z).map((r, i) => [name, r, i])).map(([name, z, i]) => (
                 <div
-                  key={"zone-" + name}
+                  key={"zone-" + name + i}
                   className="pointer-events-none absolute border-2 border-dashed border-amber-300 bg-amber-300/25 text-xs font-bold text-amber-900"
                   style={{ left: z.x * mapSize.w, top: z.y * mapSize.h, width: z.w * mapSize.w, height: z.h * mapSize.h }}
                 >
