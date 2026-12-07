@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useYachaTeas, DEFAULT_TEAS } from "../lib/yachaTeas";
 import { ref, onValue, set, update, remove, serverTimestamp } from "firebase/database";
 import { db } from "../lib/firebase";
 import { ensureUser, watchUser, adminLogin, logout } from "../lib/forestAuth";
@@ -366,19 +367,7 @@ function useForestBgm() {
 
 // ---------------- 🍵 야차 (벤치에 앉으면) ----------------
 //  차 종류는 ⚙️ 사장님 모드에서 그때그때 바꿔요 (Firebase forest/yachaTeas = ["보리차", ...])
-const DEFAULT_TEAS = ["보리차", "녹차", "유자차", "오미자차"];
-function useYachaTeas() {
-  const [teas, setTeas] = useState(DEFAULT_TEAS);
-  useEffect(() => {
-    if (!db) return;
-    return onValue(ref(db, "forest/yachaTeas"), (snap) => {
-      const v = snap.val();
-      const list = Array.isArray(v) ? v : v && typeof v === "object" ? Object.values(v) : null;
-      setTeas(list && list.filter(Boolean).length ? list.filter(Boolean) : DEFAULT_TEAS);
-    });
-  }, []);
-  return teas;
-}
+// (차 목록 불러오기는 lib/yachaTeas.js — 찻집 📋 사장님 관리에서도 바꿀 수 있어요)
 
 function YachaPanel({ api, teas }) {
   const seated = !!api.mySeat && String(api.mySeat.id).startsWith("yacha");

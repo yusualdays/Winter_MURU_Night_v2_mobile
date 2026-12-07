@@ -12,6 +12,7 @@ import { FocusToggle, FocusPanel } from "./FocusMode";
 import { adminLogin, isAdminUser, ADMIN_UID, logout as adminLogout } from "../lib/forestAuth";
 import { useCafeBgmAutoStart } from "./TeaRoomModals";
 import { SettingsPopup, Section, ToggleRow, SoundSection, L_INPUT, L_BTN, L_BTN_MAIN } from "./RoomSettings";
+import { useYachaTeas, saveYachaTeas, DEFAULT_TEAS, TEA_NAME_MAX } from "../lib/yachaTeas";
 
 // ☕ 찻집 화면 위 UI 모음
 //  - ⚙️ 설정: 🎧 백색소음 · 🔑 사장님 인증 (🪟 통창 풍경은 접속한 날짜의 계절로 자동) · 🔓 테스트용 강제 오픈
@@ -315,6 +316,73 @@ function RoomScheduleSection({ write, setMsg, api }) {
   );
 }
 
+// 🌳 무해림 야차 벤치 차 메뉴 (벤치에 앉은 손님이 고르는 차) — 바꾸면 모두에게 바로 반영돼요
+function YachaMenuSection({ api, setMsg }) {
+  const teas = useYachaTeas();
+  const [list, setList] = useState(teas);
+  const [add, setAdd] = useState("");
+  useEffect(() => setList(teas), [teas]);
+  const save = (next, toast) => {
+    setList(next);
+    saveYachaTeas(next)
+      .then(() => {
+        setMsg("");
+        api.showToast(toast, "🍵");
+      })
+      .catch(() => setMsg("저장하지 못했어요. Firebase 규칙을 확인해 주세요."));
+  };
+  const move = (i, d) => {
+    const j = i + d;
+    if (j < 0 || j >= list.length) return;
+    const next = [...list];
+    [next[i], next[j]] = [next[j], next[i]];
+    save(next, "차 순서를 바꿨어요");
+  };
+  return (
+    <section className="mt-5 border-t-4 border-dashed border-white/15 pt-4">
+      <p className="font-black text-amber-200">🌳 무해림 야차 차 메뉴</p>
+      <p className="mt-0.5 text-[11px] text-white/50">무해림 벤치에 앉으면 손님이 고르는 차예요. 고치면 모두의 화면에 바로 바뀌어요.</p>
+      <ul className="mt-2 flex flex-col gap-1.5">
+        {list.map((t, i) => (
+          <li key={t + i} className="flex items-center justify-between gap-2 border-2 border-white/15 bg-black/20 px-3 py-1.5">
+            <span className="text-sm font-bold">🍵 {t}</span>
+            <span className="flex shrink-0 gap-1">
+              <button type="button" aria-label={`${t} 위로`} disabled={i === 0} onClick={() => move(i, -1)} className={`${BTN} bg-[#f5e6c8] px-2 py-0.5 text-[#2b1d1a]`}>
+                ▲
+              </button>
+              <button type="button" aria-label={`${t} 아래로`} disabled={i === list.length - 1} onClick={() => move(i, 1)} className={`${BTN} bg-[#f5e6c8] px-2 py-0.5 text-[#2b1d1a]`}>
+                ▼
+              </button>
+              <button type="button" aria-label={`${t} 빼기`} onClick={() => save(list.filter((_, j) => j !== i), `${t}를 메뉴에서 뺐어요`)} className={`${BTN} bg-[#6e4530] px-2 py-0.5 text-white`}>
+                ✕
+              </button>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <form
+        className="mt-2 flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const v = add.trim().slice(0, TEA_NAME_MAX);
+          if (!v) return;
+          if (list.includes(v)) return setMsg(`${v}는 이미 메뉴에 있어요.`);
+          save([...list, v], `${v}를 메뉴에 넣었어요`);
+          setAdd("");
+        }}
+      >
+        <input value={add} onChange={(e) => setAdd(e.target.value)} maxLength={TEA_NAME_MAX} placeholder="새 차 이름 (예: 대추차)" className={`${INPUT} min-w-0 flex-1`} />
+        <button type="submit" className={`${BTN} shrink-0 bg-amber-400 text-[#2b1d1a]`}>
+          ＋ 추가
+        </button>
+      </form>
+      <button type="button" onClick={() => save(DEFAULT_TEAS, "처음 차 메뉴로 되돌렸어요")} className="mt-2 text-[11px] font-bold text-white/60 underline">
+        처음 메뉴({DEFAULT_TEAS.join(" · ")})로 되돌리기
+      </button>
+    </section>
+  );
+}
+
 function OwnerPanel({ open, onClose, tea, api }) {
   const [g, setG] = useState({ title: "", topic: "", meetUrl: "", start: "", end: "" });
   const now = useClock();
@@ -421,6 +489,9 @@ function OwnerPanel({ open, onClose, tea, api }) {
 
       {/* 🗓️ 공간 오픈 기간 */}
       <RoomScheduleSection write={write} setMsg={setMsg} api={api} />
+
+      {/* 🌳 무해림 야차 차 메뉴 */}
+      <YachaMenuSection api={api} setMsg={setMsg} />
 
       {/* 🧹 테스트 데이터 지우기 */}
       <CleanupSection api={api} />
