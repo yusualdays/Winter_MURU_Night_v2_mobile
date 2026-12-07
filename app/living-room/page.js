@@ -45,6 +45,7 @@ import {
   SPOTS,
   FOOD_SPOTS,
   NEAR_POINTS,
+  NEAR_ZONES,
   NEAR_RADIUS,
   SPOT_TITLES,
   SEATS,
@@ -583,7 +584,13 @@ export default function LivingRoom() {
     let bestPoint = null;
     let bestDist = Infinity;
     for (const [id, p] of Object.entries(NEAR_POINTS)) {
-      const dist = Math.hypot(feetX - p.x * mapSize.w, feetY - p.y * mapSize.h);
+      // 띠 범위(NEAR_ZONES)가 있으면 그 네모 안에 발이 있을 때만, 없으면 동그라미(NEAR_RADIUS) 안
+      const z = NEAR_ZONES[id];
+      const dist = z
+        ? feetX >= z.x * mapSize.w && feetX <= (z.x + z.w) * mapSize.w && feetY >= z.y * mapSize.h && feetY <= (z.y + z.h) * mapSize.h
+          ? 0
+          : Infinity
+        : Math.hypot(feetX - p.x * mapSize.w, feetY - p.y * mapSize.h);
       if (dist <= NEAR_RADIUS && dist < bestDist) {
         best = id;
         bestPoint = p;
@@ -920,7 +927,16 @@ export default function LivingRoom() {
                   </div>
                 );
               })}
-              {Object.entries(NEAR_POINTS).map(([name, p]) => (
+              {Object.entries(NEAR_ZONES).map(([name, z]) => (
+                <div
+                  key={"zone-" + name}
+                  className="pointer-events-none absolute border-2 border-dashed border-amber-300 bg-amber-300/25 text-xs font-bold text-amber-900"
+                  style={{ left: z.x * mapSize.w, top: z.y * mapSize.h, width: z.w * mapSize.w, height: z.h * mapSize.h }}
+                >
+                  {name}
+                </div>
+              ))}
+              {Object.entries(NEAR_POINTS).filter(([name]) => !NEAR_ZONES[name]).map(([name, p]) => (
                 <div
                   key={"near-" + name}
                   className="pointer-events-none absolute rounded-full border-2 border-dashed border-amber-300 bg-amber-300/15 text-xs font-bold text-amber-100"
